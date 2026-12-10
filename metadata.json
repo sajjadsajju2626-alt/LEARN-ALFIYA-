@@ -1,0 +1,6 @@
+{
+  "name": "ألفية ابن مالك — അൽഫിയ പഠിക്കാം",
+  "description": "Interactive gamified Arabic Grammar (Alfiyyah Ibn Malik) learning application through Malayalam with full Tashkeel, Arabic TTS audio, 6 game modes, and Hifz practice.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -237,7 +237,7 @@ export const ProgressSettings: React.FC<ProgressSettingsProps> = ({
                 സ്വതന്ത്ര പഠന മോഡ് (Unlock All)
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                യൂണിറ്റ് 1–3 ലെ ഏത് പാഠത്തിലേക്കും നേരിട്ട് കയറി പരിശീലിക്കാൻ തുറക്കുക
+                യൂണിറ്റ് 1–6 ലെ ഏത് പാഠത്തിലേക്കും നേരിട്ട് കയറി പരിശീലിക്കാൻ തുറക്കുക
               </p>
             </div>
           </div>

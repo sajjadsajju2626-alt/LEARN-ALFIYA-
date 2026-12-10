@@ -69,6 +69,33 @@ export const LearningPath: React.FC<LearningPathProps> = ({
           'bg-amber-500 border-amber-700 text-white hover:bg-amber-400 ring-amber-500/25',
       };
     }
+    if (accent === 'indigo') {
+      return {
+        banner:
+          'bg-indigo-700 text-white border-indigo-800 dark:bg-indigo-900/90 dark:border-indigo-800',
+        btn: 'bg-indigo-800/75 hover:bg-indigo-900/85 text-white border-indigo-400/40',
+        nodeActive:
+          'bg-indigo-600 border-indigo-800 text-white hover:bg-indigo-500 ring-indigo-500/25',
+      };
+    }
+    if (accent === 'rose') {
+      return {
+        banner:
+          'bg-rose-700 text-white border-rose-800 dark:bg-rose-900/90 dark:border-rose-800',
+        btn: 'bg-rose-800/75 hover:bg-rose-900/85 text-white border-rose-400/40',
+        nodeActive:
+          'bg-rose-600 border-rose-800 text-white hover:bg-rose-500 ring-rose-500/25',
+      };
+    }
+    if (accent === 'violet') {
+      return {
+        banner:
+          'bg-violet-700 text-white border-violet-800 dark:bg-violet-900/90 dark:border-violet-800',
+        btn: 'bg-violet-800/75 hover:bg-violet-900/85 text-white border-violet-400/40',
+        nodeActive:
+          'bg-violet-600 border-violet-800 text-white hover:bg-violet-500 ring-violet-500/25',
+      };
+    }
     return {
       banner:
         'bg-emerald-700 text-white border-emerald-800 dark:bg-emerald-900/90 dark:border-emerald-800',

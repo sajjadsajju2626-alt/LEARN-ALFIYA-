@@ -14,14 +14,19 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  AudioBaytQuizQuestion,
+  BucketSortQuestion,
+  EndingBuilderQuestion,
   ExampleDetectiveQuestion,
   FillBlankQuestion,
   Lesson,
   LessonQuestion,
+  LightningRoundQuestion,
   MicroLearnQuestion,
   PairMatchQuestion,
   SpotFixQuestion,
   WordBankQuestion,
+  WordTapQuestion,
 } from '../types/alfiyyah';
 import {
   playCorrectSound,
@@ -34,6 +39,14 @@ import {
   stopAllAudio,
 } from '../utils/audio';
 import { BaytAudioControls, SpeakButton, useAudioPlaybackState } from './SpeakButton';
+import {
+  AudioBaytQuizView,
+  BucketSortView,
+  EndingBuilderView,
+  LightningRoundResult,
+  LightningRoundView,
+  WordTapView,
+} from './Batch2GameViews';
 
 interface QueueItem {
   question: LessonQuestion;
@@ -74,6 +87,11 @@ const GAME_TYPE_LABEL: Record<LessonQuestion['type'], string> = {
   spot_fix: 'തെറ്റ് തിരുത്തുക',
   pair_match: 'ജോഡി ചേർക്കുക',
   fill_blank: 'വിട്ടുപോയത് പൂരിപ്പിക്കുക',
+  bucket_sort: 'വിഭാഗം തിരിക്കുക',
+  ending_builder: 'അവസാനം പൂരിപ്പിക്കുക',
+  word_tap: 'പദം തൊട്ട് കണ്ടെത്തുക',
+  audio_bayt_quiz: 'കേട്ട് ബൈത്ത് കണ്ടെത്തുക',
+  lightning_round: '15-സെക്കൻഡ് ലൈറ്റ്നിംഗ്',
 };
 
 export const LessonPlayer: React.FC<LessonPlayerProps> = ({
@@ -122,6 +140,11 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   const [pairWrongFlash, setPairWrongFlash] = useState<{ ar: string; ml: string } | null>(null);
   const [pairHadMistake, setPairHadMistake] = useState(false);
 
+  // Batch 2 state: Bucket Sort & Lightning Bonus XP
+  const [bucketAssignments, setBucketAssignments] = useState<Record<string, string>>({});
+  const [activeBucketItemId, setActiveBucketItemId] = useState<string | null>(null);
+  const [lightningBonusXp, setLightningBonusXp] = useState(0);
+
   const currentItem = queue[currentIndex];
   const currentQuestion = currentItem?.question;
 
@@ -141,6 +164,8 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     setMatchedIds([]);
     setPairWrongFlash(null);
     setPairHadMistake(false);
+    setBucketAssignments({});
+    setActiveBucketItemId(null);
   }, [currentIndex, currentItem?.instanceKey]);
 
   useEffect(() => {
@@ -163,6 +188,25 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
       prefetchArabicExamples(currentQuestion.pairs.map((p) => p.arabic));
     } else if (currentQuestion.type === 'micro_learn') {
       prefetchArabicExamples(currentQuestion.examples.map((ex) => ex.arabic));
+    } else if (currentQuestion.type === 'bucket_sort') {
+      prefetchArabicExamples(currentQuestion.items.map((item) => item.arabic));
+    } else if (currentQuestion.type === 'ending_builder') {
+      prefetchArabicExamples([
+        ...currentQuestion.options.map((o) => o.completedWordAr),
+        currentQuestion.fullCorrectSentenceAr,
+      ]);
+    } else if (currentQuestion.type === 'word_tap') {
+      prefetchArabicExamples([
+        ...currentQuestion.tokens.map((t) => t.text),
+        currentQuestion.fullSentenceAr,
+      ]);
+    } else if (currentQuestion.type === 'lightning_round') {
+      const texts: string[] = [];
+      for (const sq of currentQuestion.subQuestions) {
+        if (sq.arabicSnippet) texts.push(sq.arabicSnippet);
+        for (const opt of sq.options) texts.push(opt.labelAr);
+      }
+      prefetchArabicExamples(texts);
     }
   }, [currentQuestion]);
 
@@ -366,6 +410,135 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     }
   };
 
+  // --- Batch 2 Handlers ---
+  const handleAssignBucketItem = (q: BucketSortQuestion, bucketId: string) => {
+    if (status !== 'idle') return;
+    const unplaced = q.items.filter((i) => !bucketAssignments[i.id]);
+    const targetId =
+      activeBucketItemId && !bucketAssignments[activeBucketItemId]
+        ? activeBucketItemId
+        : unplaced[0]?.id;
+    if (!targetId) return;
+
+    const nextAssignments = { ...bucketAssignments, [targetId]: bucketId };
+    setBucketAssignments(nextAssignments);
+
+    const nextRemaining = q.items.filter((i) => !nextAssignments[i.id]);
+    setActiveBucketItemId(nextRemaining[0]?.id ?? null);
+  };
+
+  const handleRemoveBucketItem = (itemId: string) => {
+    if (status !== 'idle') return;
+    setBucketAssignments((prev) => {
+      const next = { ...prev };
+      delete next[itemId];
+      return next;
+    });
+    setActiveBucketItemId(itemId);
+  };
+
+  const handleCheckBucketSort = (q: BucketSortQuestion) => {
+    const correctItems = q.items.filter((i) => bucketAssignments[i.id] === i.bucketId);
+    if (correctItems.length === q.items.length) {
+      handleCorrectOutcome('എല്ലാ പദങ്ങളും കൃത്യമായി തരംതിരിച്ചു!', q.explanationMl);
+    } else {
+      handleWrongOutcome(
+        `${correctItems.length} / ${q.items.length} ശരിയാണ് — ചുവപ്പ് അടയാളമുള്ളവ ശ്രദ്ധിക്കുക`,
+        q.explanationMl,
+        q.promptMl
+      );
+    }
+  };
+
+  const handleCheckEndingBuilder = (q: EndingBuilderQuestion) => {
+    const chosen = q.options.find((o) => o.id === selectedOptionId);
+    if (!chosen) return;
+    if (chosen.isCorrect) {
+      handleCorrectOutcome(
+        `കൃത്യമായ ഇഅ്‌റാബ്! (${chosen.completedWordAr})`,
+        chosen.reasonMl || q.explanationMl
+      );
+      if (soundEnabled) {
+        setTimeout(() => {
+          void speakArabicExample(q.fullCorrectSentenceAr, {
+            id: `ending-done-${currentItem.instanceKey}`,
+            rate: 0.92,
+            forceReplay: true,
+          });
+        }, 300);
+      }
+    } else {
+      const correctOpt = q.options.find((o) => o.isCorrect);
+      handleWrongOutcome(
+        `ശരിയായ രൂപം: ${correctOpt?.completedWordAr || ''}`,
+        `${chosen.reasonMl} ${q.explanationMl}`,
+        q.promptMl
+      );
+    }
+  };
+
+  const handleTapWordTapToken = (q: WordTapQuestion, idx: number) => {
+    if (status !== 'idle') return;
+    setTappedTokenIdx(idx);
+    const token = q.tokens[idx];
+    if (token.isTarget) {
+      handleCorrectOutcome(
+        `കൃത്യമായി കണ്ടെത്തി: ${token.text}`,
+        token.irabMl ? `${token.irabMl} — ${q.explanationMl}` : q.explanationMl
+      );
+    } else {
+      const targetWords = q.tokens
+        .filter((t) => t.isTarget)
+        .map((t) => t.text)
+        .join(' ، ');
+      handleWrongOutcome(
+        `ശരിയായ പദം: ${targetWords}`,
+        q.explanationMl,
+        q.promptMl
+      );
+    }
+  };
+
+  const handleCheckAudioBaytQuiz = (q: AudioBaytQuizQuestion) => {
+    stopAllAudio();
+    const chosen = q.options.find((o) => o.id === selectedOptionId);
+    if (!chosen) return;
+    if (chosen.isCorrect) {
+      handleCorrectOutcome(
+        `ശരിയുത്തരം! (ബൈത്ത് ${chosen.baytNumber})`,
+        q.explanationMl
+      );
+    } else {
+      const correctOpt = q.options.find((o) => o.isCorrect);
+      handleWrongOutcome(
+        `ശരിയായ ബൈത്ത് (${correctOpt?.baytNumber ?? q.baytNumber}): ${correctOpt?.hemistich1 || ''}`,
+        q.explanationMl,
+        q.promptMl
+      );
+    }
+  };
+
+  const handleCompleteLightningRound = (
+    q: LightningRoundQuestion,
+    result: LightningRoundResult
+  ) => {
+    if (result.bonusXp > 0) {
+      setLightningBonusXp((prev) => prev + result.bonusXp);
+    }
+    if (result.correctCount > 0) {
+      handleCorrectOutcome(
+        `ലൈറ്റ്നിംഗ് പൂർത്തിയായി: ${result.correctCount}/${result.totalCount} ശരി (+${result.bonusXp} ബോണസ് XP!)`,
+        q.summaryMl
+      );
+    } else {
+      handleWrongOutcome(
+        `സമയം കഴിഞ്ഞു (${result.correctCount}/${result.totalCount} ശരി)`,
+        q.summaryMl,
+        q.titleMl
+      );
+    }
+  };
+
   const handleAdvance = () => {
     if (currentIndex + 1 >= queue.length) {
       playFanfareSound(soundEnabled);
@@ -383,7 +556,7 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
   // --- Completed Celebration View ---
   if (completed) {
     const bonusXp = accuracy >= 90 ? 10 : 0;
-    const totalXp = lesson.xpReward + bonusXp;
+    const totalXp = lesson.xpReward + bonusXp + lightningBonusXp;
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4">
         <div className="w-full max-w-lg rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center animate-pop">
@@ -406,9 +579,10 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               <div className="text-3xl font-bold text-amber-600 dark:text-amber-300 tabular-nums">
                 +{totalXp}
               </div>
-              {bonusXp > 0 && (
-                <div className="text-xs text-amber-700/80 dark:text-amber-400/80 mt-0.5">
-                  +10 കൃത്യത ബോണസ്
+              {(bonusXp > 0 || lightningBonusXp > 0) && (
+                <div className="text-xs text-amber-700/80 dark:text-amber-400/80 mt-0.5 space-y-0.5">
+                  {bonusXp > 0 && <div>+10 കൃത്യത ബോണസ്</div>}
+                  {lightningBonusXp > 0 && <div>+{lightningBonusXp} ലൈറ്റ്നിംഗ് 2x ബോണസ്</div>}
                 </div>
               )}
             </div>
@@ -446,6 +620,11 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     if (currentQuestion.type === 'word_bank') return selectedBankIndices.length > 0;
     if (currentQuestion.type === 'example_detective') return selectedOptionId !== null;
     if (currentQuestion.type === 'fill_blank') return selectedOptionId !== null;
+    if (currentQuestion.type === 'bucket_sort') {
+      return Object.keys(bucketAssignments).length === currentQuestion.items.length;
+    }
+    if (currentQuestion.type === 'ending_builder') return selectedOptionId !== null;
+    if (currentQuestion.type === 'audio_bayt_quiz') return selectedOptionId !== null;
     return false;
   })();
 
@@ -463,6 +642,9 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
     if (currentQuestion.type === 'word_bank') handleCheckWordBank(currentQuestion);
     else if (currentQuestion.type === 'example_detective') handleCheckDetective(currentQuestion);
     else if (currentQuestion.type === 'fill_blank') handleCheckFillBlank(currentQuestion);
+    else if (currentQuestion.type === 'bucket_sort') handleCheckBucketSort(currentQuestion);
+    else if (currentQuestion.type === 'ending_builder') handleCheckEndingBuilder(currentQuestion);
+    else if (currentQuestion.type === 'audio_bayt_quiz') handleCheckAudioBaytQuiz(currentQuestion);
   };
 
   return (
@@ -634,6 +816,73 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
                 }}
               />
             )}
+
+            {/* 7. GRAMMAR BUCKET SORT */}
+            {currentQuestion.type === 'bucket_sort' && (
+              <BucketSortView
+                question={currentQuestion}
+                assignments={bucketAssignments}
+                activeItemId={activeBucketItemId}
+                status={status}
+                soundEnabled={soundEnabled}
+                onSelectActiveItem={(itemId) => setActiveBucketItemId(itemId)}
+                onAssignToBucket={(bucketId) => handleAssignBucketItem(currentQuestion, bucketId)}
+                onRemoveFromBucket={handleRemoveBucketItem}
+                onResetAll={() => {
+                  setBucketAssignments({});
+                  setActiveBucketItemId(currentQuestion.items[0]?.id ?? null);
+                }}
+              />
+            )}
+
+            {/* 8. ENDING SELECTOR / HARAKAH BUILDER */}
+            {currentQuestion.type === 'ending_builder' && (
+              <EndingBuilderView
+                question={currentQuestion}
+                selectedId={selectedOptionId}
+                status={status}
+                onSelect={(id) => {
+                  if (status !== 'idle') return;
+                  playTapSound(soundEnabled);
+                  setSelectedOptionId(id);
+                }}
+              />
+            )}
+
+            {/* 9. WORD TAPPER / I'RAB DETECTIVE */}
+            {currentQuestion.type === 'word_tap' && (
+              <WordTapView
+                question={currentQuestion}
+                tappedIdx={tappedTokenIdx}
+                status={status}
+                onTapToken={(idx) => handleTapWordTapToken(currentQuestion, idx)}
+              />
+            )}
+
+            {/* 10. LISTEN & IDENTIFY THE BAYT */}
+            {currentQuestion.type === 'audio_bayt_quiz' && (
+              <AudioBaytQuizView
+                question={currentQuestion}
+                selectedId={selectedOptionId}
+                status={status}
+                onSelect={(id) => {
+                  if (status !== 'idle') return;
+                  playTapSound(soundEnabled);
+                  setSelectedOptionId(id);
+                }}
+              />
+            )}
+
+            {/* 11. 15-SECOND LIGHTNING COMBO */}
+            {currentQuestion.type === 'lightning_round' && (
+              <LightningRoundView
+                question={currentQuestion}
+                soundEnabled={soundEnabled}
+                onCompleteRound={(result) =>
+                  handleCompleteLightningRound(currentQuestion, result)
+                }
+              />
+            )}
           </div>
         )}
       </main>
@@ -702,10 +951,17 @@ export const LessonPlayer: React.FC<LessonPlayerProps> = ({
               <span>{currentIndex + 1 >= queue.length ? 'ഫലം കാണുക' : 'അടുത്ത ചോദ്യം'}</span>
               <ArrowRight className="h-5 w-5" />
             </button>
-          ) : currentQuestion?.type === 'spot_fix' || currentQuestion?.type === 'pair_match' ? (
+          ) : currentQuestion?.type === 'spot_fix' ||
+            currentQuestion?.type === 'pair_match' ||
+            currentQuestion?.type === 'word_tap' ||
+            currentQuestion?.type === 'lightning_round' ? (
             <div className="text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 py-2">
               {currentQuestion.type === 'spot_fix'
                 ? 'തെറ്റുള്ള അറബി പദത്തിൽ നേരിട്ട് തൊടുക'
+                : currentQuestion.type === 'word_tap'
+                ? 'നിയമത്തിന് അനുയോജ്യമായ അറബി പദത്തിൽ നേരിട്ട് തൊടുക'
+                : currentQuestion.type === 'lightning_round'
+                ? '15 സെക്കൻഡിനുള്ളിൽ വേഗത്തിൽ ഉത്തരം നൽകുക — തുടർച്ചയായ ശരിക്ക് 2x XP!'
                 : `ജോഡികൾ ചേർക്കുക (${matchedIds.length} / ${currentQuestion.pairs.length} പൂർത്തിയായി)`}
             </div>
           ) : (

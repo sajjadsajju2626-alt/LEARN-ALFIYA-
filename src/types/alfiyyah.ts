@@ -115,13 +115,120 @@ export interface FillBlankQuestion {
   explanationMl: string;
 }
 
+export interface BucketCategory {
+  id: string;
+  labelAr: string;
+  labelMl: string;
+}
+
+export interface BucketSortItem {
+  id: string;
+  arabic: string;
+  meaningMl: string;
+  bucketId: string;
+}
+
+export interface BucketSortQuestion {
+  id: string;
+  type: 'bucket_sort';
+  promptMl: string;
+  buckets: BucketCategory[];
+  items: BucketSortItem[];
+  explanationMl: string;
+}
+
+export interface EndingOption {
+  id: string;
+  endingAr: string;
+  completedWordAr: string;
+  isCorrect: boolean;
+  reasonMl: string;
+}
+
+export interface EndingBuilderQuestion {
+  id: string;
+  type: 'ending_builder';
+  promptMl: string;
+  hintMl: string;
+  sentenceBefore: string;
+  wordStemAr: string;
+  sentenceAfter?: string;
+  options: EndingOption[];
+  fullCorrectSentenceAr: string;
+  explanationMl: string;
+}
+
+export interface WordTapToken {
+  text: string;
+  isTarget: boolean;
+  irabMl?: string;
+}
+
+export interface WordTapQuestion {
+  id: string;
+  type: 'word_tap';
+  promptMl: string;
+  ruleLabelAr: string;
+  hintMl: string;
+  tokens: WordTapToken[];
+  fullSentenceAr: string;
+  explanationMl: string;
+}
+
+export interface AudioBaytOption {
+  id: string;
+  baytNumber: number;
+  hemistich1: string;
+  hemistich2: string;
+  meaningMl: string;
+  isCorrect: boolean;
+}
+
+export interface AudioBaytQuizQuestion {
+  id: string;
+  type: 'audio_bayt_quiz';
+  promptMl: string;
+  baytNumber: number;
+  audioStart: number;
+  audioEnd: number;
+  options: AudioBaytOption[];
+  explanationMl: string;
+}
+
+export interface LightningSubQuestion {
+  id: string;
+  promptMl: string;
+  arabicSnippet?: string;
+  options: {
+    id: string;
+    labelAr: string;
+    labelMl?: string;
+    isCorrect: boolean;
+  }[];
+}
+
+export interface LightningRoundQuestion {
+  id: string;
+  type: 'lightning_round';
+  titleMl: string;
+  subtitleMl: string;
+  durationSeconds: number;
+  subQuestions: LightningSubQuestion[];
+  summaryMl: string;
+}
+
 export type LessonQuestion =
   | MicroLearnQuestion
   | WordBankQuestion
   | ExampleDetectiveQuestion
   | SpotFixQuestion
   | PairMatchQuestion
-  | FillBlankQuestion;
+  | FillBlankQuestion
+  | BucketSortQuestion
+  | EndingBuilderQuestion
+  | WordTapQuestion
+  | AudioBaytQuizQuestion
+  | LightningRoundQuestion;
 
 export interface Lesson {
   id: string;
@@ -149,7 +256,7 @@ export interface Unit {
   titleMl: string;
   subtitleMl: string;
   baytRange: string;
-  accentColor: 'emerald' | 'teal' | 'amber';
+  accentColor: 'emerald' | 'teal' | 'amber' | 'indigo' | 'rose' | 'violet';
   summaryIntroMl: string;
   summaryPoints: UnitSummaryPoint[];
   lessons: Lesson[];

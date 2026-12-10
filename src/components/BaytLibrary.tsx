@@ -8,7 +8,9 @@ type HifzMode = 'show_all' | 'hide_second' | 'hide_all';
 
 export const BaytLibrary: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [unitFilter, setUnitFilter] = useState<'all' | 'unit-1' | 'unit-2' | 'unit-3'>('all');
+  const [unitFilter, setUnitFilter] = useState<
+    'all' | 'unit-1' | 'unit-2' | 'unit-3' | 'unit-4' | 'unit-5' | 'unit-6'
+  >('all');
   const [hifzMode, setHifzMode] = useState<HifzMode>('show_all');
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const audioState = useAudioPlaybackState();
@@ -88,6 +90,9 @@ export const BaytLibrary: React.FC = () => {
                 { id: 'unit-1', label: 'യൂണിറ്റ് 1' },
                 { id: 'unit-2', label: 'യൂണിറ്റ് 2' },
                 { id: 'unit-3', label: 'യൂണിറ്റ് 3' },
+                { id: 'unit-4', label: 'യൂണിറ്റ് 4' },
+                { id: 'unit-5', label: 'യൂണിറ്റ് 5' },
+                { id: 'unit-6', label: 'യൂണിറ്റ് 6' },
               ] as const
             ).map((tab) => (
               <button

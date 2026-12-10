@@ -395,7 +395,7 @@ export default function App() {
                     വ്യാകരണ സഹായി (Quick Reference)
                   </h1>
                   <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-                    ഇസ്മിന്റെയും ഫിഅ്‌ലിന്റെയും അടയാളങ്ങൾ, ബിനാഇന്റെ കാരണങ്ങൾ, അസ്മാഉസ്സിത്ത എന്നിവ ഒറ്റ നോട്ടത്തിൽ.
+                    ഇസ്മ്-ഫിഅ്‌ൽ അടയാളങ്ങൾ, അസ്മാഉസ്സിത്ത, മുസന്ന, ബഹുവചനങ്ങൾ, അഫ്ആലുൽ ഖംസ, നകിറ-മഅ്‌രിഫ & ളമീറുകൾ ഒറ്റ നോട്ടത്തിൽ.
                   </p>
                 </div>
                 <CheatSheetContent />
@@ -467,7 +467,7 @@ export default function App() {
               />
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed tabular-nums">
-              {progress.completedLessons.length} / {ALL_LESSONS.length} പാഠങ്ങൾ പൂർത്തിയാക്കി (ബൈത്ത് 1–22).
+              {progress.completedLessons.length} / {ALL_LESSONS.length} പാഠങ്ങൾ പൂർത്തിയാക്കി (ബൈത്ത് 1–75).
             </p>
             {nextRecommendedLesson && (
               <button
@@ -525,7 +525,7 @@ export default function App() {
               വ്യാകരണ സംഗ്രഹ പട്ടിക
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              علامات الاسم · علامات الفعل · الأسماء الستة എന്നിവ പെട്ടെന്ന് പരിശോധിക്കാൻ.
+              علامات الاسم · المثنى والجمع · الأفعال الخمسة · النكرة والمعرفة والضمائر എന്നിവ പെട്ടെന്ന് പരിശോധിക്കാൻ.
             </p>
             <button
               type="button"

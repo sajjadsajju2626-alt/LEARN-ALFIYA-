@@ -3,8 +3,10 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FileCode2,
   Flame,
   Heart,
+  Loader2,
   Moon,
   RotateCcw,
   Sparkles,
@@ -44,6 +46,146 @@ export const ProgressSettings: React.FC<ProgressSettingsProps> = ({
   const [pasteText, setPasteText] = useState('');
   const [showPasteBox, setShowPasteBox] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [htmlBusy, setHtmlBusy] = useState<'copy' | 'download' | null>(null);
+  const [htmlNotice, setHtmlNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const buildStandaloneHtmlFromCurrentDocument = (): string | null => {
+    const bundleScript = document.querySelector<HTMLScriptElement>(
+      'script[data-standalone-bundle="true"]'
+    );
+    if (!bundleScript?.textContent) return null;
+
+    const headParts: string[] = [];
+    document.head.querySelectorAll('meta, title, link').forEach((el) => {
+      if (el.tagName === 'LINK') {
+        const rel = (el.getAttribute('rel') || '').toLowerCase();
+        const href = el.getAttribute('href') || '';
+        if (rel === 'preconnect' || (rel === 'stylesheet' && /^https?:\/\//i.test(href))) {
+          headParts.push(el.outerHTML);
+        }
+        return;
+      }
+      headParts.push(el.outerHTML);
+    });
+
+    document.head
+      .querySelectorAll<HTMLStyleElement>('style[data-standalone-style="true"]')
+      .forEach((styleEl) => {
+        headParts.push(styleEl.outerHTML);
+      });
+
+    const bodyClass = document.body.getAttribute('class') || '';
+    return [
+      '<!doctype html>',
+      '<html lang="ml">',
+      '  <head>',
+      ...headParts.map((p) => `    ${p}`),
+      '  </head>',
+      `  <body class="${bodyClass}">`,
+      '    <div id="root"></div>',
+      `    <script type="module" data-standalone-bundle="true">${bundleScript.textContent}</script>`,
+      '  </body>',
+      '</html>',
+    ].join('\n');
+  };
+
+  const getStandaloneHtml = async (): Promise<string> => {
+    const localStandalone = buildStandaloneHtmlFromCurrentDocument();
+    if (localStandalone) return localStandalone;
+
+    const res = await fetch('/alfiyyah-standalone.html', { cache: 'no-store' });
+    if (!res.ok) {
+      throw new Error('Standalone HTML file unavailable');
+    }
+    const html = await res.text();
+    if (!html.includes('data-standalone-bundle="true"')) {
+      throw new Error('Invalid standalone HTML payload');
+    }
+    return html;
+  };
+
+  const copyTextSafely = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fallback for restricted iframe clipboard permissions
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return copied;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleCopyFullHtml = async () => {
+    setHtmlBusy('copy');
+    setHtmlNotice(null);
+    try {
+      const fullHtml = await getStandaloneHtml();
+      const ok = await copyTextSafely(fullHtml);
+      if (ok) {
+        const kb = Math.round(new Blob([fullHtml]).size / 1024);
+        setHtmlNotice({
+          type: 'ok',
+          text: `പൂർണ്ണ ഒറ്റ-ഫയൽ HTML (${kb} KB) ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്തി!`,
+        });
+      } else {
+        setHtmlNotice({
+          type: 'err',
+          text: 'ക്ലിപ്പ്ബോർഡിലേക്ക് പകർത്താൻ കഴിഞ്ഞില്ല — Download .html ബട്ടൺ ഉപയോഗിക്കുക.',
+        });
+      }
+    } catch {
+      setHtmlNotice({
+        type: 'err',
+        text: 'ഒറ്റ-ഫയൽ HTML തയ്യാറാക്കാൻ കഴിഞ്ഞില്ല; വീണ്ടും ശ്രമിക്കുക.',
+      });
+    } finally {
+      setHtmlBusy(null);
+    }
+  };
+
+  const handleDownloadFullHtml = async () => {
+    setHtmlBusy('download');
+    setHtmlNotice(null);
+    try {
+      const fullHtml = await getStandaloneHtml();
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'alfiyyah-ibn-malik-app.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const kb = Math.round(blob.size / 1024);
+      setHtmlNotice({
+        type: 'ok',
+        text: `alfiyyah-ibn-malik-app.html (${kb} KB) ഡൗൺലോഡ് ചെയ്തു!`,
+      });
+    } catch {
+      setHtmlNotice({
+        type: 'err',
+        text: 'HTML ഫയൽ ഡൗൺലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല; വീണ്ടും ശ്രമിക്കുക.',
+      });
+    } finally {
+      setHtmlBusy(null);
+    }
+  };
 
   const handleExportDownload = () => {
     const json = JSON.stringify(progress, null, 2);
@@ -340,6 +482,66 @@ export const ProgressSettings: React.FC<ProgressSettingsProps> = ({
             </button>
           </div>
         )}
+      </div>
+
+      {/* Single Self-Contained HTML App Export */}
+      <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-5 space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="h-10 w-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <FileCode2 className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              ഒറ്റ-ഫയൽ HTML ആപ്പ് (Single-File HTML)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">
+              യൂണിറ്റ് 1–6 (ബൈത്ത് 1–75), എല്ലാ 11 ഗെയിമുകളും, ബൈത്ത് ലൈബ്രറിയും, വ്യാകരണ സഹായിയും അടങ്ങിയ സമ്പൂർണ്ണ ആപ്പ് ഒരൊറ്റ .html ഫയലായി പകർത്തുകയോ ഡൗൺലോഡ് ചെയ്യുകയോ ചെയ്യാം.
+            </p>
+          </div>
+        </div>
+
+        {htmlNotice && (
+          <div
+            className={`rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2 ${
+              htmlNotice.type === 'ok'
+                ? 'bg-emerald-100/80 text-emerald-900 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800'
+                : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800'
+            }`}
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{htmlNotice.text}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            disabled={htmlBusy !== null}
+            onClick={handleCopyFullHtml}
+            className="min-h-[46px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold border-b-4 border-emerald-800 active:border-b-0 active:translate-y-0.5 flex items-center gap-2 transition-all disabled:opacity-60 cursor-pointer whitespace-nowrap"
+          >
+            {htmlBusy === 'copy' ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Copy className="h-4 w-4" />
+            )}
+            <span>Copy Full HTML</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={htmlBusy !== null}
+            onClick={handleDownloadFullHtml}
+            className="min-h-[46px] px-4 py-2.5 rounded-xl border-2 border-emerald-600 dark:border-emerald-500 bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors disabled:opacity-60 cursor-pointer whitespace-nowrap"
+          >
+            {htmlBusy === 'download' ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            <span>Download .html</span>
+          </button>
+        </div>
       </div>
 
       {/* Danger Zone: Reset */}

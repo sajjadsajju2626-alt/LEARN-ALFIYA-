@@ -4337,7 +4337,82 @@
     transform: rotate(360deg);
   }
 }
-/*$vite$:1*/</style>
+/*$vite$:1*/
+/* alfiyyah-floating-jump-pill */
+#current-active-lesson {
+  scroll-margin-top: 96px;
+}
+#floating-current-lesson-btn {
+  position: fixed !important;
+  bottom: 84px !important;
+  right: 16px !important;
+  z-index: 99999 !important;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  border-bottom: 4px solid #065f46;
+  box-shadow: 0 14px 32px rgba(6, 78, 59, 0.34), 0 4px 10px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.22s ease, transform 0.22s ease, filter 0.15s ease;
+}
+#floating-current-lesson-btn:hover {
+  filter: brightness(1.08);
+}
+#floating-current-lesson-btn:active {
+  transform: translateY(2px) scale(0.98) !important;
+}
+#floating-current-lesson-btn .alfiyyah-pill-title {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+  white-space: nowrap;
+}
+#floating-current-lesson-btn .alfiyyah-pill-sub {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #d1fae5;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+@keyframes alfiyyahPulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.alfiyyah-active-pulse-ring {
+  position: absolute;
+  top: 32px;
+  width: 84px;
+  height: 84px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.45);
+  border: 3px solid rgba(52, 211, 153, 0.9);
+  pointer-events: none;
+  animation: alfiyyahPulseRing 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 2;
+}
+.alfiyyah-active-pulse-btn {
+  transform: scale(1.1) !important;
+  box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.38), 0 12px 28px rgba(5, 150, 105, 0.35) !important;
+}
+</style>
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-emerald-200 dark:selection:bg-emerald-900">
     <div id="root"></div>
@@ -145982,7 +146057,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 									}),
 									isNextActive && pulseActiveNode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										"aria-hidden": "true",
-										className: "pointer-events-none absolute top-8 h-24 w-24 rounded-full bg-emerald-400/35 animate-ping"
+										className: "alfiyyah-active-pulse-ring"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										type: "button",
@@ -145992,7 +146067,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 										},
 										disabled: !unlocked,
 										"aria-label": `${lesson.titleMl} (${lesson.baytRangeLabel})`,
-										className: `relative h-20 w-20 rounded-full border-b-[6px] flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/40 ${isNextActive && pulseActiveNode ? "scale-110 ring-[10px] ring-emerald-400/60 shadow-xl shadow-emerald-500/30 " : ""}${isCompleted ? "bg-emerald-600 border-emerald-800 text-white hover:bg-emerald-500 active:border-b-0 active:translate-y-1 cursor-pointer" : unlocked ? lesson.isBoss ? "bg-amber-500 border-amber-700 text-white hover:bg-amber-400 active:border-b-0 active:translate-y-1 ring-8 ring-amber-500/20 cursor-pointer" : `${styles.nodeActive} active:border-b-0 active:translate-y-1 ring-8 cursor-pointer` : "bg-slate-200 border-slate-300 text-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-600 cursor-not-allowed"}`,
+										className: `relative h-20 w-20 rounded-full border-b-[6px] flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/40 ${isNextActive && pulseActiveNode ? "alfiyyah-active-pulse-btn " : ""}${isCompleted ? "bg-emerald-600 border-emerald-800 text-white hover:bg-emerald-500 active:border-b-0 active:translate-y-1 cursor-pointer" : unlocked ? lesson.isBoss ? "bg-amber-500 border-amber-700 text-white hover:bg-amber-400 active:border-b-0 active:translate-y-1 ring-8 ring-amber-500/20 cursor-pointer" : `${styles.nodeActive} active:border-b-0 active:translate-y-1 ring-8 cursor-pointer` : "bg-slate-200 border-slate-300 text-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-600 cursor-not-allowed"}`,
 										children: isCompleted ? lesson.isBoss ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Crown, { className: "h-9 w-9" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-9 w-9 stroke-[3]" }) : !unlocked ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "h-7 w-7" }) : lesson.isBoss ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Crown, { className: "h-9 w-9" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Star, { className: "h-8 w-8 fill-current" })
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -146114,7 +146189,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 				pointerEvents: showJumpPill ? "auto" : "none",
 				transform: showJumpPill ? "translateY(0) scale(1)" : "translateY(12px) scale(0.95)"
 			},
-			className: "items-center gap-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:translate-y-0.5 text-white border border-emerald-400/50 border-b-4 border-b-emerald-800 shadow-2xl shadow-emerald-950/35 px-4 py-2.5 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/50",
+			className: "focus-visible:outline-none",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 					className: "text-base leading-none",
@@ -146125,11 +146200,11 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 					className: "flex flex-col items-start text-left leading-tight",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-xs sm:text-sm font-extrabold tracking-tight whitespace-nowrap",
+							className: "alfiyyah-pill-title",
 							children: "ഇപ്പോഴത്തെ പാഠം"
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[11px] font-bold text-emerald-100/95 tabular-nums whitespace-nowrap",
+							className: "alfiyyah-pill-sub",
 							children: activeLessonMeta.label
 						})
 					]

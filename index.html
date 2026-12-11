@@ -145040,6 +145040,10 @@ async function speakArabicExample(text, options) {
 	options?.onEnd?.();
 	return fallbackOk;
 }
+function speakArabic(text, options) {
+	if (!text) return Promise.resolve(false);
+	return speakArabicExample(String(text), { forceReplay: true, ...(options || {}) });
+}
 // node_modules/react/cjs/react-jsx-runtime.production.js
 /**
 * @license React

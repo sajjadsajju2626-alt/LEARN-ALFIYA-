@@ -145754,8 +145754,74 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 	};
 	const nextActiveLessonId = (() => {
 		for (const l of ALL_LESSONS) if (!completedLessons.includes(l.id) && isLessonUnlocked(l)) return l.id;
-		return ALL_LESSONS[0]?.id ?? null;
+		return ALL_LESSONS[ALL_LESSONS.length - 1]?.id ?? ALL_LESSONS[0]?.id ?? null;
 	})();
+	const activeLessonMeta = (0, import_react.useMemo)(() => {
+		if (!nextActiveLessonId) return null;
+		for (const u of UNITS) {
+			for (let i = 0; i < u.lessons.length; i++) {
+				const l = u.lessons[i];
+				if (l.id === nextActiveLessonId) {
+					return {
+						lessonId: l.id,
+						unitOrder: u.order,
+						lessonNumber: i + 1,
+						label: l.isBoss ? `Unit ${u.order} • Boss` : `Unit ${u.order} • Lesson ${i + 1}`,
+						titleMl: l.titleMl
+					};
+				}
+			}
+		}
+		return null;
+	}, [nextActiveLessonId]);
+	const activeNodeRef = (0, import_react.useRef)(null);
+	const pulseTimerRef = (0, import_react.useRef)(null);
+	const [showJumpPill, setShowJumpPill] = (0, import_react.useState)(false);
+	const [pulseActiveNode, setPulseActiveNode] = (0, import_react.useState)(false);
+	const scrollToActiveLesson = (0, import_react.useCallback)((shouldPulse = false) => {
+		const el = activeNodeRef.current;
+		if (!el || typeof el.scrollIntoView !== "function") return;
+		el.scrollIntoView({ behavior: "smooth", block: "center" });
+		if (shouldPulse) {
+			setPulseActiveNode(true);
+			if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+			pulseTimerRef.current = setTimeout(() => setPulseActiveNode(false), 1800);
+		}
+	}, []);
+	(0, import_react.useEffect)(() => {
+		const timer = setTimeout(() => {
+			scrollToActiveLesson(false);
+		}, 120);
+		return () => clearTimeout(timer);
+	}, [nextActiveLessonId, scrollToActiveLesson]);
+	(0, import_react.useEffect)(() => {
+		return () => {
+			if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+		};
+	}, []);
+	(0, import_react.useEffect)(() => {
+		const el = activeNodeRef.current;
+		if (!el) return;
+		if (typeof IntersectionObserver !== "undefined") {
+			const observer = new IntersectionObserver((entries) => {
+				const entry = entries[0];
+				if (entry) setShowJumpPill(!entry.isIntersecting);
+			}, {
+				threshold: 0.15,
+				rootMargin: "-64px 0px -80px 0px"
+			});
+			observer.observe(el);
+			return () => observer.disconnect();
+		}
+		const onScroll = () => {
+			const rect = el.getBoundingClientRect();
+			const inView = rect.top >= 64 && rect.bottom <= (window.innerHeight || 800) - 80;
+			setShowJumpPill(!inView);
+		};
+		onScroll();
+		window.addEventListener("scroll", onScroll, { passive: true });
+		return () => window.removeEventListener("scroll", onScroll);
+	}, [nextActiveLessonId]);
 	const getUnitHeaderStyles = (accent) => {
 		if (accent === "teal") return {
 			banner: "bg-teal-700 text-white border-teal-800 dark:bg-teal-900/90 dark:border-teal-800",
@@ -145859,14 +145925,19 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 						const offset = NODE_OFFSETS[idx % NODE_OFFSETS.length];
 						const bestAcc = lessonBestAccuracy[lesson.id];
 						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "w-full flex flex-col items-center",
+							ref: isNextActive ? activeNodeRef : void 0,
+							className: "w-full flex flex-col items-center scroll-mt-24",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "relative flex flex-col items-center transition-transform",
 								style: { transform: `translateX(${offset}px)` },
 								children: [
 									isNextActive && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "mb-2 px-3 py-1 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-sm whitespace-nowrap",
+										className: `mb-2 px-3 py-1 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-sm whitespace-nowrap transition-transform ${pulseActiveNode ? "scale-110 ring-2 ring-emerald-400" : ""}`,
 										children: "ഇവിടെ തുടങ്ങാം"
+									}),
+									isNextActive && pulseActiveNode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										"aria-hidden": "true",
+										className: "pointer-events-none absolute top-8 h-24 w-24 rounded-full bg-emerald-400/35 animate-ping"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										type: "button",
@@ -145876,7 +145947,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 										},
 										disabled: !unlocked,
 										"aria-label": `${lesson.titleMl} (${lesson.baytRangeLabel})`,
-										className: `relative h-20 w-20 rounded-full border-b-[6px] flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/40 ${isCompleted ? "bg-emerald-600 border-emerald-800 text-white hover:bg-emerald-500 active:border-b-0 active:translate-y-1 cursor-pointer" : unlocked ? lesson.isBoss ? "bg-amber-500 border-amber-700 text-white hover:bg-amber-400 active:border-b-0 active:translate-y-1 ring-8 ring-amber-500/20 cursor-pointer" : `${styles.nodeActive} active:border-b-0 active:translate-y-1 ring-8 cursor-pointer` : "bg-slate-200 border-slate-300 text-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-600 cursor-not-allowed"}`,
+										className: `relative h-20 w-20 rounded-full border-b-[6px] flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/40 ${isNextActive && pulseActiveNode ? "scale-110 ring-[10px] ring-emerald-400/60 shadow-xl shadow-emerald-500/30 " : ""}${isCompleted ? "bg-emerald-600 border-emerald-800 text-white hover:bg-emerald-500 active:border-b-0 active:translate-y-1 cursor-pointer" : unlocked ? lesson.isBoss ? "bg-amber-500 border-amber-700 text-white hover:bg-amber-400 active:border-b-0 active:translate-y-1 ring-8 ring-amber-500/20 cursor-pointer" : `${styles.nodeActive} active:border-b-0 active:translate-y-1 ring-8 cursor-pointer` : "bg-slate-200 border-slate-300 text-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-600 cursor-not-allowed"}`,
 										children: isCompleted ? lesson.isBoss ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Crown, { className: "h-9 w-9" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-9 w-9 stroke-[3]" }) : !unlocked ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "h-7 w-7" }) : lesson.isBoss ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Crown, { className: "h-9 w-9" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Star, { className: "h-8 w-8 fill-current" })
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -145981,6 +146052,31 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 					]
 				}, up.id))
 			})]
+		}), showJumpPill && activeLessonMeta && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+			type: "button",
+			onClick: () => scrollToActiveLesson(true),
+			"aria-label": `ഇപ്പോഴത്തെ പാഠത്തിലേക്ക് പോകുക (${activeLessonMeta.label})`,
+			className: "fixed bottom-24 right-4 md:bottom-6 md:right-6 z-40 inline-flex items-center gap-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 active:translate-y-0.5 text-white border border-emerald-400/40 border-b-4 border-b-emerald-800 shadow-xl shadow-emerald-950/25 px-4 py-2.5 transition-all cursor-pointer animate-pop focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/50",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "text-base leading-none",
+					"aria-hidden": "true",
+					children: "🎯"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "flex flex-col items-start text-left leading-tight",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-xs sm:text-sm font-extrabold tracking-tight whitespace-nowrap",
+							children: "ഇപ്പോഴത്തെ പാഠം"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[11px] font-bold text-emerald-100/95 tabular-nums whitespace-nowrap",
+							children: activeLessonMeta.label
+						})
+					]
+				})
+			]
 		})]
 	});
 };

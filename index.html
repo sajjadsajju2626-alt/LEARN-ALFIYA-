@@ -145795,7 +145795,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 						lessonId: l.id,
 						unitOrder: u.order,
 						lessonNumber: i + 1,
-						label: l.isBoss ? `Unit ${u.order} • Boss` : `Unit ${u.order} • Lesson ${i + 1}`,
+						label: l.isBoss ? `യൂണിറ്റ് ${u.order} • ബോസ്` : `യൂണിറ്റ് ${u.order} • പാഠം ${i + 1}`,
 						titleMl: l.titleMl
 					};
 				}
@@ -145808,7 +145808,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 	const [showJumpPill, setShowJumpPill] = (0, import_react.useState)(false);
 	const [pulseActiveNode, setPulseActiveNode] = (0, import_react.useState)(false);
 	const scrollToActiveLesson = (0, import_react.useCallback)((shouldPulse = false) => {
-		const el = activeNodeRef.current;
+		const el = (typeof document !== "undefined" && document.getElementById("current-active-lesson")) || activeNodeRef.current;
 		if (!el || typeof el.scrollIntoView !== "function") return;
 		el.scrollIntoView({ behavior: "smooth", block: "center" });
 		if (shouldPulse) {
@@ -145829,27 +145829,42 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 		};
 	}, []);
 	(0, import_react.useEffect)(() => {
-		const el = activeNodeRef.current;
-		if (!el) return;
-		if (typeof IntersectionObserver !== "undefined") {
-			const observer = new IntersectionObserver((entries) => {
-				const entry = entries[0];
-				if (entry) setShowJumpPill(!entry.isIntersecting);
-			}, {
-				threshold: 0.15,
-				rootMargin: "-64px 0px -80px 0px"
-			});
-			observer.observe(el);
-			return () => observer.disconnect();
-		}
-		const onScroll = () => {
+		if (typeof document === "undefined" || typeof window === "undefined") return;
+		let rafId = 0;
+		const checkActiveVisibility = () => {
+			const el = document.getElementById("current-active-lesson") || activeNodeRef.current;
+			if (!el || typeof el.getBoundingClientRect !== "function") {
+				setShowJumpPill(false);
+				return;
+			}
 			const rect = el.getBoundingClientRect();
-			const inView = rect.top >= 64 && rect.bottom <= (window.innerHeight || 800) - 80;
-			setShowJumpPill(!inView);
+			const vh = window.innerHeight || document.documentElement?.clientHeight || 800;
+			const isOffscreen = rect.bottom < 70 || rect.top > vh - 80;
+			setShowJumpPill((prev) => (prev === isOffscreen ? prev : isOffscreen));
 		};
-		onScroll();
-		window.addEventListener("scroll", onScroll, { passive: true });
-		return () => window.removeEventListener("scroll", onScroll);
+		const scheduleCheck = () => {
+			if (rafId) return;
+			if (typeof window.requestAnimationFrame === "function") {
+				rafId = window.requestAnimationFrame(() => {
+					rafId = 0;
+					checkActiveVisibility();
+				});
+			} else {
+				checkActiveVisibility();
+			}
+		};
+		checkActiveVisibility();
+		document.addEventListener("scroll", scheduleCheck, true);
+		window.addEventListener("scroll", scheduleCheck, { passive: true });
+		window.addEventListener("resize", scheduleCheck, { passive: true });
+		const pollId = window.setInterval(checkActiveVisibility, 300);
+		return () => {
+			if (rafId && typeof window.cancelAnimationFrame === "function") window.cancelAnimationFrame(rafId);
+			document.removeEventListener("scroll", scheduleCheck, true);
+			window.removeEventListener("scroll", scheduleCheck);
+			window.removeEventListener("resize", scheduleCheck);
+			window.clearInterval(pollId);
+		};
 	}, [nextActiveLessonId]);
 	const getUnitHeaderStyles = (accent) => {
 		if (accent === "teal") return {
@@ -145954,6 +145969,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 						const offset = NODE_OFFSETS[idx % NODE_OFFSETS.length];
 						const bestAcc = lessonBestAccuracy[lesson.id];
 						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							id: isNextActive ? "current-active-lesson" : void 0,
 							ref: isNextActive ? activeNodeRef : void 0,
 							className: "w-full flex flex-col items-center scroll-mt-24",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -146081,11 +146097,24 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 					]
 				}, up.id))
 			})]
-		}), showJumpPill && activeLessonMeta && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+		}), activeLessonMeta && typeof document !== "undefined" && document.body && require_react_dom().createPortal(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 			type: "button",
+			id: "floating-current-lesson-btn",
 			onClick: () => scrollToActiveLesson(true),
 			"aria-label": `ഇപ്പോഴത്തെ പാഠത്തിലേക്ക് പോകുക (${activeLessonMeta.label})`,
-			className: "fixed bottom-24 right-4 md:bottom-6 md:right-6 z-40 inline-flex items-center gap-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 active:translate-y-0.5 text-white border border-emerald-400/40 border-b-4 border-b-emerald-800 shadow-xl shadow-emerald-950/25 px-4 py-2.5 transition-all cursor-pointer animate-pop focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/50",
+			"aria-hidden": !showJumpPill,
+			tabIndex: showJumpPill ? 0 : -1,
+			style: {
+				position: "fixed",
+				bottom: "84px",
+				right: "16px",
+				zIndex: 99999,
+				display: "flex",
+				opacity: showJumpPill ? 1 : 0,
+				pointerEvents: showJumpPill ? "auto" : "none",
+				transform: showJumpPill ? "translateY(0) scale(1)" : "translateY(12px) scale(0.95)"
+			},
+			className: "items-center gap-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:translate-y-0.5 text-white border border-emerald-400/50 border-b-4 border-b-emerald-800 shadow-2xl shadow-emerald-950/35 px-4 py-2.5 transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/50",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 					className: "text-base leading-none",
@@ -146106,7 +146135,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 					]
 				})
 			]
-		})]
+		}), document.body)]
 	});
 };
 // src/components/Batch2GameViews.tsx

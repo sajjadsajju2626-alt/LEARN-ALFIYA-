@@ -4412,6 +4412,141 @@
   transform: scale(1.1) !important;
   box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.38), 0 12px 28px rgba(5, 150, 105, 0.35) !important;
 }
+
+/* alfiyyah-recitation-audio-ui */
+.alfiyyah-recite-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 20px;
+  border: 1.5px solid rgba(16, 185, 129, 0.28);
+  background: linear-gradient(135deg, rgba(236, 253, 245, 0.96) 0%, rgba(240, 253, 250, 0.92) 60%, rgba(254, 249, 195, 0.42) 100%);
+  box-shadow: 0 6px 20px rgba(5, 150, 105, 0.08);
+}
+.dark .alfiyyah-recite-bar {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.42) 0%, rgba(15, 23, 42, 0.9) 70%, rgba(120, 53, 15, 0.24) 100%);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+.alfiyyah-recite-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #059669 0%, #0d9488 100%);
+  color: #ffffff;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  border-bottom: 3px solid #065f46;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+}
+.alfiyyah-recite-btn:hover {
+  filter: brightness(1.07);
+}
+.alfiyyah-recite-btn:active {
+  transform: translateY(1px);
+}
+.alfiyyah-recite-btn.is-playing {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  border-color: rgba(251, 191, 36, 0.55);
+  border-bottom-color: #78350f;
+  box-shadow: 0 6px 18px rgba(217, 119, 6, 0.32);
+}
+.alfiyyah-recite-sub {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.92;
+  margin-top: 1px;
+}
+.alfiyyah-eq-wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+  padding: 0 2px;
+}
+.alfiyyah-eq-bar {
+  width: 3px;
+  border-radius: 999px;
+  background: #fef3c7;
+  animation: alfiyyahEqBounce 0.85s ease-in-out infinite;
+}
+.alfiyyah-eq-bar:nth-child(1) { height: 6px; animation-delay: 0s; }
+.alfiyyah-eq-bar:nth-child(2) { height: 14px; animation-delay: 0.14s; }
+.alfiyyah-eq-bar:nth-child(3) { height: 18px; animation-delay: 0.28s; }
+.alfiyyah-eq-bar:nth-child(4) { height: 12px; animation-delay: 0.42s; }
+.alfiyyah-eq-bar:nth-child(5) { height: 8px; animation-delay: 0.56s; }
+@keyframes alfiyyahEqBounce {
+  0%, 100% { transform: scaleY(0.35); opacity: 0.7; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+.alfiyyah-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: rgba(255, 255, 255, 0.92);
+  color: #334155;
+  transition: all 0.16s ease;
+}
+.dark .alfiyyah-mode-pill {
+  background: rgba(30, 41, 59, 0.9);
+  color: #cbd5e1;
+  border-color: rgba(71, 85, 105, 0.7);
+}
+.alfiyyah-mode-pill.is-active {
+  background: linear-gradient(135deg, #047857 0%, #0f766e 100%);
+  color: #ffffff;
+  border-color: rgba(52, 211, 153, 0.65);
+  box-shadow: 0 3px 10px rgba(4, 120, 87, 0.24);
+}
+.alfiyyah-autoplay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  background: rgba(248, 250, 252, 0.95);
+  color: #475569;
+  transition: all 0.16s ease;
+}
+.dark .alfiyyah-autoplay-pill {
+  background: rgba(30, 41, 59, 0.9);
+  color: #cbd5e1;
+  border-color: rgba(71, 85, 105, 0.7);
+}
+.alfiyyah-autoplay-pill.is-active {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #34d399;
+}
+.dark .alfiyyah-autoplay-pill.is-active {
+  background: rgba(6, 78, 59, 0.65);
+  color: #6ee7b7;
+  border-color: #10b981;
+}
 </style>
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-emerald-200 dark:selection:bg-emerald-900">
@@ -144732,6 +144867,145 @@ function initYouTubeReciter() {
 * directly inside the user click handler for instant Android/iOS playback.
 * Mutes before seekTo and unmutes only after playback settles at bayt.start.
 */
+var RECITATION_MODE_STORAGE_KEY = "alfiyyah_recitation_mode_v1";
+var AUTOPLAY_AUDIO_STORAGE_KEY = "alfiyyah_lesson_autoplay_v1";
+var recitationModeEnabled = (() => {
+	try {
+		if (typeof localStorage === "undefined") return true;
+		const saved = localStorage.getItem(RECITATION_MODE_STORAGE_KEY);
+		return saved === null ? true : saved === "true";
+	} catch {
+		return true;
+	}
+})();
+var recitationModeListeners = new Set();
+function getRecitationMode() {
+	return recitationModeEnabled;
+}
+function setRecitationMode(enabled) {
+	const nextVal = Boolean(enabled);
+	if (recitationModeEnabled === nextVal) return;
+	recitationModeEnabled = nextVal;
+	try {
+		if (typeof localStorage !== "undefined") localStorage.setItem(RECITATION_MODE_STORAGE_KEY, String(nextVal));
+	} catch {}
+	recitationModeListeners.forEach((fn) => fn(nextVal));
+}
+function useRecitationMode() {
+	const [enabled, setEnabled] = (0, import_react.useState)(() => recitationModeEnabled);
+	(0, import_react.useEffect)(() => {
+		const listener = (val) => setEnabled(val);
+		recitationModeListeners.add(listener);
+		listener(recitationModeEnabled);
+		return () => { recitationModeListeners.delete(listener); };
+	}, []);
+	return [enabled, setRecitationMode];
+}
+var lessonAutoPlayEnabled = (() => {
+	try {
+		if (typeof localStorage === "undefined") return false;
+		return localStorage.getItem(AUTOPLAY_AUDIO_STORAGE_KEY) === "true";
+	} catch {
+		return false;
+	}
+})();
+var lessonAutoPlayListeners = new Set();
+function setLessonAutoPlay(enabled) {
+	const nextVal = Boolean(enabled);
+	if (lessonAutoPlayEnabled === nextVal) return;
+	lessonAutoPlayEnabled = nextVal;
+	try {
+		if (typeof localStorage !== "undefined") localStorage.setItem(AUTOPLAY_AUDIO_STORAGE_KEY, String(nextVal));
+	} catch {}
+	lessonAutoPlayListeners.forEach((fn) => fn(nextVal));
+}
+function useLessonAutoPlay() {
+	const [enabled, setEnabled] = (0, import_react.useState)(() => lessonAutoPlayEnabled);
+	(0, import_react.useEffect)(() => {
+		const listener = (val) => setEnabled(val);
+		lessonAutoPlayListeners.add(listener);
+		listener(lessonAutoPlayEnabled);
+		return () => { lessonAutoPlayListeners.delete(listener); };
+	}, []);
+	return [enabled, setLessonAutoPlay];
+}
+function getLessonBaytRange(lesson) {
+	if (!lesson) return null;
+	let nums = [];
+	for (const q of (lesson.questions || [])) {
+		if (q && q.type === "micro_learn" && Array.isArray(q.bayts)) {
+			for (const b of q.bayts) {
+				if (typeof b?.number === "number") nums.push(b.number);
+			}
+		}
+	}
+	if (nums.length === 0) {
+		const srcText = [lesson.baytRangeLabel, lesson.titleMl, lesson.subtitleMl].filter(Boolean).join(" ");
+		const rangeMatch = srcText.match(/ബൈത്ത്\s*(\d+)\s*[–—-]\s*(\d+)/);
+		if (rangeMatch) {
+			const a = parseInt(rangeMatch[1], 10);
+			const b = parseInt(rangeMatch[2], 10);
+			if (a > 0 && b >= a) nums = [a, b];
+		} else {
+			const singleMatch = srcText.match(/ബൈത്ത്\s*(\d+)/);
+			if (singleMatch) {
+				const a = parseInt(singleMatch[1], 10);
+				if (a > 0) nums = [a];
+			}
+		}
+	}
+	if (nums.length === 0 && lesson.unitId) {
+		const unitBayts = BAYT_LIBRARY.filter((b) => b.unitId === lesson.unitId).map((b) => b.number);
+		if (unitBayts.length > 0) nums = [unitBayts[0], unitBayts[unitBayts.length - 1]];
+	}
+	if (nums.length === 0) return null;
+	const firstBayt = Math.min(...nums);
+	const lastBayt = Math.max(...nums);
+	const firstRange = resolveBaytTimestamp(firstBayt);
+	const lastRange = resolveBaytTimestamp(lastBayt);
+	if (!firstRange || !lastRange) return null;
+	const start = firstRange.start;
+	const end = Math.max(firstRange.end, lastRange.end);
+	const label = firstBayt === lastBayt ? `ബൈത്ത് ${firstBayt}` : `ബൈത്ത് ${firstBayt}–${lastBayt}`;
+	return { firstBayt, lastBayt, start, end, label };
+}
+function playBaytRangeRecitation(options) {
+	const { id, firstBayt, start, end, slow = false, repeat = false } = options;
+	clearMonitorInterval();
+	if (currentState.status !== "idle" && currentState.activeId === id) {
+		stopAllAudio();
+		return;
+	}
+	if (typeof start !== "number" || typeof end !== "number" || end <= start) return;
+	cleanupExampleAudio();
+	activeClip = null;
+	pendingClip = null;
+	clipSessionCounter += 1;
+	const clip = {
+		id,
+		baytKey: String(firstBayt || 1),
+		sessionId: clipSessionCounter,
+		start,
+		end,
+		slow,
+		repeat,
+		settled: false,
+		retriedSeek: false,
+		seekInitiatedAt: Date.now()
+	};
+	if (ytPlayer && ytReady) executeClipOnReadyPlayer(clip);
+	else {
+		pendingClip = clip;
+		setPlaybackState({
+			activeId: clip.id,
+			status: "loading",
+			isPlaying: false,
+			source: "youtube",
+			activeHemistich: 1
+		});
+		initYouTubeReciter();
+	}
+}
 function playBaytRecitation(options) {
 	const { id, baytNumber, hemistich1, audioStart, audioEnd, slow = false, repeat = false } = options;
 	clearMonitorInterval();
@@ -144876,10 +145150,14 @@ function isEdgeTtsAvailable() {
 	if (Date.now() < edgeTtsBackoffUntil) return false;
 	return true;
 }
+function getExampleAudioCacheKey(cleanedText) {
+	return (recitationModeEnabled ? "tartil:" : "std:") + cleanedText;
+}
 function synthesizeHamdanNeuralBlob(cleanedText, trackAsActive) {
-	const cached = exampleAudioBlobCache.get(cleanedText);
+	const cacheKey = getExampleAudioCacheKey(cleanedText);
+	const cached = exampleAudioBlobCache.get(cacheKey);
 	if (cached) return Promise.resolve(cached);
-	const existing = inFlightSyntheses.get(cleanedText);
+	const existing = inFlightSyntheses.get(cacheKey);
 	if (existing) return existing;
 	if (!isEdgeTtsAvailable()) return Promise.resolve(null);
 	const promise = (async () => {
@@ -144898,7 +145176,7 @@ function synthesizeHamdanNeuralBlob(cleanedText, trackAsActive) {
 					timer = null;
 				}
 				if (markUnavailable) edgeTtsBackoffUntil = Date.now() + EDGE_TTS_BACKOFF_MS;
-				if (blobUrl) exampleAudioBlobCache.set(cleanedText, blobUrl);
+				if (blobUrl) exampleAudioBlobCache.set(cacheKey, blobUrl);
 				if (trackAsActive && activeExampleSocket === ws) activeExampleSocket = null;
 				try {
 					ws.onopen = null;
@@ -144932,7 +145210,7 @@ function synthesizeHamdanNeuralBlob(cleanedText, trackAsActive) {
 					},
 					outputFormat: "audio-24khz-48kbitrate-mono-mp3"
 				} } } });
-				const ssmlBody = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-AE'><voice name='${HAMDAN_VOICE_NAME}'><prosody rate='-10%' pitch='+0Hz' volume='+0%'>${escapeXml(cleanedText)}</prosody></voice></speak>`;
+				const ssmlBody = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='ar-AE'><voice name='${HAMDAN_VOICE_NAME}'><prosody rate='${recitationModeEnabled ? "-22%" : "-10%"}' pitch='${recitationModeEnabled ? "-8%" : "+0Hz"}' volume='+0%'>${escapeXml(cleanedText)}</prosody></voice></speak>`;
 				const ssmlMsg = `X-RequestId:${generateRequestId()}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${timestamp}\r\nPath:ssml\r\n\r\n` + ssmlBody;
 				try {
 					ws.send(configMsg);
@@ -144972,9 +145250,9 @@ function synthesizeHamdanNeuralBlob(cleanedText, trackAsActive) {
 			ws.onclose = () => finish(null, !didOpen);
 		});
 	})();
-	inFlightSyntheses.set(cleanedText, promise);
+	inFlightSyntheses.set(cacheKey, promise);
 	promise.finally(() => {
-		inFlightSyntheses.delete(cleanedText);
+		inFlightSyntheses.delete(cacheKey);
 	});
 	return promise;
 }
@@ -144984,7 +145262,7 @@ function synthesizeHamdanNeuralBlob(cleanedText, trackAsActive) {
 */
 function prefetchArabicExamples(texts) {
 	if (!isEdgeTtsAvailable() || texts.length === 0) return;
-	const uniqueCleaned = Array.from(new Set(texts.map(cleanArabicExampleForSpeech).filter(Boolean))).filter((t) => !exampleAudioBlobCache.has(t) && !inFlightSyntheses.has(t));
+	const uniqueCleaned = Array.from(new Set(texts.map(cleanArabicExampleForSpeech).filter(Boolean))).filter((t) => !exampleAudioBlobCache.has(getExampleAudioCacheKey(t)) && !inFlightSyntheses.has(getExampleAudioCacheKey(t)));
 	if (uniqueCleaned.length === 0) return;
 	(async () => {
 		for (let i = 0; i < uniqueCleaned.length; i += 2) {
@@ -144999,11 +145277,11 @@ function selectBestLocalArabicVoice() {
 	const voices = window.speechSynthesis.getVoices();
 	if (!voices.length) return null;
 	const matchers = [
-		(v) => v.lang.toLowerCase() === "ar-sa" && /maged|hamed|zariyah|google|natural/i.test(v.name),
+		(v) => v.lang.toLowerCase() === "ar-sa" && /hamed|maged|naayf|tarik|majed|natural|google/i.test(v.name),
+		(v) => v.lang.toLowerCase() === "ar-sa" && !/zariyah|leila|laila|salma|mariam/i.test(v.name),
 		(v) => v.lang.toLowerCase() === "ar-sa",
-		(v) => /hamdan/i.test(v.name),
+		(v) => /hamed|hamdan|maged|tarik/i.test(v.name) && v.lang.toLowerCase().startsWith("ar"),
 		(v) => v.lang.toLowerCase() === "ar-ae",
-		(v) => /maged|tarik|google/i.test(v.name) && v.lang.toLowerCase().startsWith("ar"),
 		(v) => v.lang.toLowerCase().startsWith("ar")
 	];
 	for (const match of matchers) {
@@ -145069,28 +145347,49 @@ function speakWithLocalFallback(text, playbackId, seq, onStart) {
 			window.speechSynthesis.cancel();
 			const safeText = cleanArabicExampleForSpeech(text);
 			if (!safeText) { resolve(false); return; }
-			const utterance = new SpeechSynthesisUtterance(safeText);
+			const isTartil = recitationModeEnabled;
 			const voice = selectBestLocalArabicVoice();
-			if (voice) {
-				utterance.voice = voice;
-			}
-			utterance.lang = "ar-SA";
-			utterance.rate = .9;
-			utterance.pitch = 1;
-			utterance.onstart = () => {
-				if (seq !== exampleSeq) return;
-				onStart?.();
-				setPlaybackState({
-					activeId: playbackId,
-					status: "playing",
-					isPlaying: true,
-					source: "online-example",
-					activeHemistich: null
-				});
+			const segments = isTartil
+				? safeText.split(/[،؛]+/).map((s) => cleanArabicExampleForSpeech(s)).filter(Boolean)
+				: [safeText];
+			if (segments.length === 0) { resolve(false); return; }
+			let started = false;
+			let segIdx = 0;
+			const speakNext = () => {
+				if (seq !== exampleSeq) { resolve(false); return; }
+				if (segIdx >= segments.length) { resolve(true); return; }
+				const utterance = new SpeechSynthesisUtterance(segments[segIdx]);
+				if (voice) utterance.voice = voice;
+				utterance.lang = "ar-SA";
+				utterance.rate = isTartil ? .78 : .9;
+				utterance.pitch = isTartil ? .92 : 1;
+				utterance.onstart = () => {
+					if (seq !== exampleSeq) return;
+					if (!started) {
+						started = true;
+						onStart?.();
+						setPlaybackState({
+							activeId: playbackId,
+							status: "playing",
+							isPlaying: true,
+							source: "online-example",
+							activeHemistich: null
+						});
+					}
+				};
+				utterance.onend = () => {
+					if (seq !== exampleSeq) { resolve(false); return; }
+					segIdx += 1;
+					if (segIdx < segments.length) {
+						setTimeout(speakNext, 220);
+					} else {
+						resolve(true);
+					}
+				};
+				utterance.onerror = () => resolve(false);
+				window.speechSynthesis.speak(utterance);
 			};
-			utterance.onend = () => resolve(seq === exampleSeq);
-			utterance.onerror = () => resolve(false);
-			window.speechSynthesis.speak(utterance);
+			speakNext();
 		} catch {
 			resolve(false);
 		}
@@ -145102,6 +145401,98 @@ function speakWithLocalFallback(text, playbackId, seq, onStart) {
 * in-memory Blob caching and zero-latency fallback to local Hamdan / ar-AE / ar-SA voice.
 * Immediately cancels any queued utterance or YouTube Bayt playback inside the tap handler.
 */
+var QURAN_WBW_BASE = "https://audio.qurancdn.com/wbw/";
+var EVERYAYAH_ALAFASY_BASE = "https://everyayah.com/data/Alafasy_128kbps/";
+var QURAN_WORD_AUDIO = {"اياك":"001_005_001.mp3","نعبد":"001_005_002.mp3","واياك":"001_005_003.mp3","نستعين":"001_005_004.mp3","الحمد":"001_002_001.mp3","لله":"001_002_002.mp3","رب":"001_002_003.mp3","العالمين":"001_002_004.mp3","اولئك":"002_005_001.mp3","علي":"002_005_002.mp3","هدي":"002_005_003.mp3","من":"002_005_004.mp3","ربهم":"002_005_005.mp3","واولئك":"002_005_007.mp3","هم":"002_005_008.mp3","المفلحون":"002_005_009.mp3","ان":"002_006_001.mp3","الذين":"002_006_002.mp3","كفروا":"002_006_003.mp3","سواء":"002_006_004.mp3","عليهم":"002_006_005.mp3","ام":"002_006_007.mp3","لم":"002_006_008.mp3","لا":"002_006_010.mp3","يؤمنون":"002_006_011.mp3","مالك":"001_004_001.mp3","يوم":"001_004_002.mp3","الدين":"001_004_003.mp3","صراط":"001_007_001.mp3","انعمت":"001_007_003.mp3","غير":"001_007_005.mp3","المغضوب":"001_007_006.mp3","ولا":"001_007_008.mp3","ذلك":"002_002_001.mp3","الكتاب":"002_002_002.mp3","ريب":"002_002_004.mp3","فيه":"002_002_006.mp3","للمتقين":"002_002_009.mp3","بسم":"001_001_001.mp3","الله":"001_001_002.mp3","الرحمن":"001_001_003.mp3","الرحيم":"001_001_004.mp3","يضرب":"002_026_007.mp3","مثلا":"002_026_008.mp3","ما":"002_026_009.mp3","فما":"002_026_011.mp3","فاما":"002_026_014.mp3","امنوا":"002_026_016.mp3","انه":"002_026_018.mp3","الحق":"002_026_019.mp3","واما":"002_026_023.mp3","ماذا":"002_026_027.mp3","بهذا":"002_026_030.mp3","به":"002_026_034.mp3","كثيرا":"002_026_035.mp3","وما":"002_026_040.mp3","الا":"002_026_043.mp3","واقيموا":"002_043_001.mp3","الصلاه":"002_043_002.mp3","واتوا":"002_043_003.mp3","الزكاه":"002_043_004.mp3","مع":"002_043_006.mp3","كمثل":"002_017_002.mp3","الذي":"002_017_003.mp3","نارا":"002_017_005.mp3","ذهب":"002_017_010.mp3","بنورهم":"002_017_012.mp3","في":"002_017_014.mp3","انت":"002_035_004.mp3","الجنه":"002_035_006.mp3","وكلا":"002_035_007.mp3","منها":"002_035_008.mp3","حيث":"002_035_010.mp3","تقربا":"002_035_013.mp3","هذه":"002_035_014.mp3","الشجره":"002_035_015.mp3","فتكونا":"002_035_016.mp3","الظالمين":"002_035_018.mp3","واذ":"002_034_001.mp3","ابليس":"002_034_008.mp3","ابي":"002_034_009.mp3","وكان":"002_034_011.mp3","بئسما":"002_090_001.mp3","اشتروا":"002_090_002.mp3","انفسهم":"002_090_004.mp3","بما":"002_090_007.mp3","انزل":"002_090_008.mp3","بغيا":"002_090_010.mp3","ينزل":"002_090_012.mp3","فضله":"002_090_015.mp3","يشاء":"002_090_018.mp3","عباده":"002_090_020.mp3","غضب":"002_090_025.mp3","عذاب":"002_090_028.mp3","ثم":"002_074_001.mp3","بعد":"002_074_005.mp3","فهي":"002_074_007.mp3","او":"002_074_009.mp3","اشد":"002_074_010.mp3","وان":"002_074_013.mp3","لما":"002_074_016.mp3","منه":"002_074_018.mp3","الماء":"002_074_027.mp3","خشيه":"002_074_034.mp3","بغافل":"002_074_039.mp3","عما":"002_074_040.mp3","تعملون":"002_074_041.mp3","قال":"002_030_002.mp3","ربك":"002_030_003.mp3","اني":"002_030_005.mp3","جاعل":"002_030_006.mp3","الارض":"002_030_008.mp3","قالوا":"002_030_011.mp3","فيها":"002_030_013.mp3","ونحن":"002_030_019.mp3","لك":"002_030_023.mp3","اعلم":"002_030_027.mp3","تعلمون":"002_030_030.mp3","ملك":"002_102_006.mp3","ولكن":"002_102_012.mp3","يعلمون":"002_102_015.mp3","الناس":"002_102_016.mp3","احد":"112_001_004.mp3","حتي":"002_102_030.mp3","انما":"002_102_032.mp3","نحن":"002_102_033.mp3","فتنه":"002_102_034.mp3","فلا":"002_102_035.mp3","منهما":"002_102_039.mp3","بين":"002_102_043.mp3","المرء":"002_102_044.mp3","باذن":"002_102_054.mp3","ولقد":"002_102_063.mp3","علموا":"002_102_064.mp3","لمن":"002_102_065.mp3","اشتراه":"002_102_066.mp3","له":"002_102_068.mp3","الاخره":"002_102_070.mp3","خلاق":"002_102_072.mp3","لو":"002_102_080.mp3","كانوا":"002_102_081.mp3","لن":"002_061_004.mp3","واحد":"002_061_008.mp3","لنا":"002_061_010.mp3","يخرج":"002_061_012.mp3","مما":"002_061_014.mp3","هو":"112_001_002.mp3","بالذي":"002_061_029.mp3","خير":"002_061_031.mp3","اهبطوا":"002_061_033.mp3","فان":"002_061_035.mp3","لكم":"002_061_036.mp3","وضربت":"002_061_040.mp3","بغير":"002_061_057.mp3","شهد":"003_018_001.mp3","اله":"003_018_005.mp3","العلم":"003_018_010.mp3","قائما":"003_018_011.mp3","بالقسط":"003_018_012.mp3","الحكيم":"003_018_019.mp3","قل":"112_001_001.mp3","اللهم":"003_026_002.mp3","الملك":"003_026_004.mp3","ممن":"003_026_011.mp3","الخير":"003_026_021.mp3","انك":"003_026_023.mp3","كل":"003_026_025.mp3","شيء":"003_026_026.mp3","كتب":"002_183_004.mp3","عليكم":"002_183_005.mp3","الصيام":"002_183_006.mp3","كما":"002_183_007.mp3","سنه":"002_255_011.mp3","نوم":"002_255_013.mp3","السماوات":"002_255_018.mp3","ذا":"002_255_024.mp3","يعلم":"002_255_031.mp3","ايديهم":"002_255_034.mp3","علمه":"002_255_042.mp3","شاء":"002_255_045.mp3","والارض":"002_255_050.mp3","وهو":"002_255_056.mp3","العظيم":"002_255_058.mp3","هنالك":"003_038_001.mp3","دعا":"003_038_002.mp3","زكريا":"003_038_003.mp3","ربه":"003_038_004.mp3","هب":"003_038_008.mp3","لي":"003_038_009.mp3","لدنك":"003_038_011.mp3","سميع":"003_038_016.mp3","الدعاء":"003_038_017.mp3","ليس":"002_177_002.mp3","البر":"002_177_003.mp3","تولوا":"002_177_005.mp3","وجوهكم":"002_177_006.mp3","قبل":"002_177_007.mp3","امن":"002_177_013.mp3","بالله":"002_177_014.mp3","واليوم":"002_177_015.mp3","الاخر":"002_177_016.mp3","والكتاب":"002_177_018.mp3","المال":"002_177_021.mp3","ذوي":"002_177_024.mp3","القربي":"002_177_025.mp3","وابن":"002_177_028.mp3","السبيل":"002_177_029.mp3","وفي":"002_177_031.mp3","الرقاب":"002_177_032.mp3","واقام":"002_177_033.mp3","اذا":"002_177_039.mp3","وحين":"002_177_046.mp3","خلق":"002_164_003.mp3","الليل":"002_164_007.mp3","والنهار":"002_164_008.mp3","التي":"002_164_010.mp3","البحر":"002_164_013.mp3","ينفع":"002_164_015.mp3","السماء":"002_164_021.mp3","ماء":"002_164_023.mp3","فاحيا":"002_164_024.mp3","اذ":"003_045_001.mp3","قالت":"003_045_002.mp3","الملائكه":"003_045_003.mp3","اسمه":"003_045_010.mp3","المسيح":"003_045_011.mp3","عيسي":"003_045_012.mp3","ابن":"003_045_013.mp3","مريم":"003_045_014.mp3","الدنيا":"003_045_017.mp3","والاخره":"003_045_018.mp3","ومن":"003_045_019.mp3","فقد":"002_269_009.mp3","خيرا":"002_269_011.mp3","يذكر":"002_269_015.mp3","اولو":"002_269_017.mp3","الالباب":"002_269_018.mp3","نفسا":"002_286_004.mp3","لها":"002_286_008.mp3","وعليها":"002_286_011.mp3","ربنا":"002_286_015.mp3","تحمل":"002_286_025.mp3","علينا":"002_286_026.mp3","عنا":"002_286_045.mp3","مولانا":"002_286_051.mp3","القوم":"002_286_054.mp3","اتقوا":"004_001_003.mp3","ربكم":"004_001_004.mp3","نفس":"004_001_008.mp3","واحده":"004_001_009.mp3","وخلق":"004_001_010.mp3","رجالا":"004_001_015.mp3","كان":"004_001_028.mp3","انا":"005_024_003.mp3","ابدا":"005_024_006.mp3","هاهنا":"005_024_016.mp3","قاعدون":"005_024_017.mp3","كنتم":"003_110_001.mp3","امه":"003_110_003.mp3","للناس":"003_110_005.mp3","عن":"003_110_009.mp3","ولو":"003_110_014.mp3","اهل":"003_110_016.mp3","لكان":"003_110_018.mp3","لهم":"003_110_020.mp3","منهم":"003_110_022.mp3","المؤمنون":"003_110_023.mp3","الفاسقون":"003_110_025.mp3","شيئا":"004_036_007.mp3","وبالوالدين":"004_036_009.mp3","احسانا":"004_036_010.mp3","ذي":"004_036_016.mp3","يحب":"004_036_031.mp3","راي":"006_078_002.mp3","الشمس":"006_078_003.mp3","هذا":"006_078_006.mp3","ربي":"006_078_007.mp3","اكبر":"006_078_009.mp3","بريء":"006_078_016.mp3","دينكم":"004_171_006.mp3","تقولوا":"004_171_008.mp3","رسول":"004_171_019.mp3","الي":"004_171_023.mp3","ثلاثه":"004_171_034.mp3","يكون":"004_171_047.mp3","وكفي":"004_171_059.mp3","قد":"003_173_007.mp3","ونعم":"003_173_016.mp3","لاولي":"003_190_010.mp3","لغير":"005_003_009.mp3","اكل":"005_003_017.mp3","النصب":"005_003_025.mp3","ذلكم":"005_003_030.mp3","اليوم":"005_003_033.mp3","اكملت":"005_003_044.mp3","الاسلام":"005_003_052.mp3","فمن":"005_003_055.mp3","غفور":"005_003_065.mp3","رحيم":"005_003_066.mp3","هل":"005_112_007.mp3","مؤمنين":"005_112_022.mp3","اثنين":"009_040_011.mp3","هما":"009_040_013.mp3","الغار":"009_040_015.mp3","يقول":"009_040_017.mp3","عليه":"009_040_028.mp3","وجعل":"009_040_033.mp3","كلمه":"009_040_034.mp3","وكلمه":"009_040_039.mp3","هي":"009_040_041.mp3","والله":"009_040_044.mp3","حكيم":"009_040_046.mp3","نفسه":"012_023_007.mp3","معاذ":"012_023_015.mp3","احسن":"012_023_020.mp3","قومه":"011_078_002.mp3","اليه":"011_078_004.mp3","السيئات":"011_078_009.mp3","هؤلاء":"011_078_013.mp3","بناتي":"011_078_014.mp3","هن":"011_078_015.mp3","اطهر":"011_078_016.mp3","فاتقوا":"011_078_019.mp3","اليس":"011_078_026.mp3","منكم":"011_078_027.mp3","رجل":"011_078_028.mp3","يوسف":"012_004_003.mp3","رايت":"012_004_007.mp3","عشر":"012_004_009.mp3","كوكبا":"012_004_010.mp3","والشمس":"012_004_011.mp3","والقمر":"012_004_012.mp3","والي":"007_073_001.mp3","صالحا":"007_073_004.mp3","اعبدوا":"007_073_008.mp3","غيره":"007_073_014.mp3","بينه":"007_073_018.mp3","ناقه":"007_073_023.mp3","ايه":"007_073_026.mp3","ارض":"007_073_031.mp3","لقد":"009_128_001.mp3","جاءكم":"009_128_002.mp3","بالمؤمنين":"009_128_012.mp3","وانفسكم":"009_041_006.mp3","سبيل":"009_041_008.mp3","ولما":"007_143_001.mp3","جاء":"007_143_002.mp3","موسي":"007_143_003.mp3","انظر":"007_143_010.mp3","الجبل":"007_143_019.mp3","استقر":"007_143_021.mp3","صعقا":"007_143_034.mp3","تبت":"007_143_040.mp3","وانا":"007_143_042.mp3","اول":"007_143_043.mp3","المؤمنين":"007_143_044.mp3","تلك":"010_001_003.mp3","ايات":"010_001_004.mp3","فقالوا":"018_010_006.mp3","رحمه":"018_010_011.mp3","وقضي":"017_023_002.mp3","تعبدوا":"017_023_005.mp3","اياه":"017_023_007.mp3","اما":"017_023_011.mp3","يبلغن":"017_023_012.mp3","عندك":"017_023_013.mp3","الكبر":"017_023_014.mp3","احدهما":"017_023_015.mp3","كلاهما":"017_023_017.mp3","تقل":"017_023_019.mp3","لهما":"017_023_020.mp3","اف":"017_023_021.mp3","وقل":"017_023_024.mp3","كريما":"017_023_027.mp3","سبحان":"017_001_001.mp3","اسري":"017_001_003.mp3","بعبده":"017_001_004.mp3","ليلا":"017_001_005.mp3","المسجد":"017_001_007.mp3","الحرام":"017_001_008.mp3","الاقصي":"017_001_011.mp3","السميع":"017_001_021.mp3","سمعت":"012_031_002.mp3","واتت":"012_031_009.mp3","منهن":"012_031_012.mp3","عليهن":"012_031_016.mp3","حاش":"012_031_024.mp3","بشرا":"012_031_028.mp3","كريم":"012_031_033.mp3","تالله":"012_085_002.mp3","تفتا":"012_085_003.mp3","تذكر":"012_085_004.mp3","تكون":"012_085_007.mp3","حرضا":"012_085_008.mp3","الم":"014_024_001.mp3","كيف":"014_024_003.mp3","ضرب":"014_024_004.mp3","اخيه":"012_064_009.mp3","تقف":"017_036_002.mp3","علم":"017_036_007.mp3","السمع":"017_036_010.mp3","والبصر":"017_036_011.mp3","والفؤاد":"017_036_012.mp3","عنه":"017_036_016.mp3","مسئولا":"017_036_017.mp3","لئن":"014_007_004.mp3","شكرتم":"014_007_005.mp3","لازيدنكم":"014_007_006.mp3","ولئن":"014_007_008.mp3","الباطل":"017_081_005.mp3","هذان":"022_019_002.mp3","خصمان":"022_019_003.mp3","اختصموا":"022_019_004.mp3","قطعت":"022_019_010.mp3","نار":"022_019_014.mp3","فوق":"022_019_017.mp3","انني":"020_014_001.mp3","نور":"024_035_003.mp3","مثل":"024_035_007.mp3","نوره":"024_035_008.mp3","مصباح":"024_035_011.mp3","زجاجه":"024_035_015.mp3","الزجاجه":"024_035_017.mp3","كانها":"024_035_018.mp3","كوكب":"024_035_019.mp3","دري":"024_035_020.mp3","شجره":"024_035_023.mp3","يكاد":"024_035_030.mp3","زيتها":"024_035_031.mp3","يضيء":"024_035_032.mp3","تمسسه":"024_035_035.mp3","يهدي":"024_035_042.mp3","عليم":"024_035_056.mp3","وهن":"019_004_004.mp3","مني":"019_004_006.mp3","واشتعل":"019_004_007.mp3","الراس":"019_004_008.mp3","شيبا":"019_004_009.mp3","ولم":"019_004_010.mp3","اكن":"019_004_011.mp3","يقضي":"020_114_012.mp3","علما":"020_114_019.mp3","عندنا":"018_065_008.mp3","وعلمناه":"018_065_009.mp3","لدنا":"018_065_011.mp3","اكثر":"018_034_009.mp3","منك":"018_034_010.mp3","مالا":"018_034_011.mp3","واعز":"018_034_012.mp3","نفرا":"018_034_013.mp3","قومنا":"018_015_002.mp3","اتخذوا":"018_015_003.mp3","دونه":"018_015_005.mp3","الهه":"018_015_006.mp3","لولا":"018_015_008.mp3","عبد":"019_030_003.mp3","اتاني":"019_030_005.mp3","يحيي":"019_007_006.mp3","اريد":"028_027_003.mp3","انكحك":"028_027_005.mp3","احدي":"028_027_006.mp3","ابنتي":"028_027_007.mp3","هاتين":"028_027_008.mp3","عشرا":"028_027_017.mp3","عليك":"028_027_025.mp3","النبي":"033_056_006.mp3","يدك":"028_032_002.mp3","بيضاء":"028_032_006.mp3","واضمم":"028_032_010.mp3","فذانك":"028_032_016.mp3","برهانان":"028_032_017.mp3","فرعون":"028_032_021.mp3","انهم":"028_032_024.mp3","قوما":"028_032_026.mp3","كف":"048_024_003.mp3","عنكم":"048_024_005.mp3","عنهم":"048_024_007.mp3","ببطن":"048_024_008.mp3","مكه":"048_024_009.mp3","صابرا":"038_044_011.mp3","نعم":"038_044_013.mp3","العبد":"038_044_014.mp3","اواب":"038_044_017.mp3","كتابنا":"045_029_002.mp3","ينطق":"045_029_003.mp3","بالحق":"045_029_005.mp3","كنا":"045_029_008.mp3","محمد":"048_029_001.mp3","ابا":"033_040_004.mp3","رجالكم":"033_040_007.mp3","وخاتم":"033_040_011.mp3","عليما":"033_040_018.mp3","والذين":"048_029_005.mp3","معه":"048_029_006.mp3","بينهم":"048_029_011.mp3","فضلا":"048_029_017.mp3","اثر":"048_029_026.mp3","بهم":"048_029_048.mp3","وعد":"048_029_051.mp3","وعملوا":"048_029_055.mp3","الصالحات":"048_029_056.mp3","عظيما":"048_029_060.mp3","تقول":"033_037_002.mp3","للذي":"033_037_003.mp3","نفسك":"033_037_016.mp3","احق":"033_037_023.mp3","قضي":"033_037_028.mp3","زيد":"033_037_029.mp3","حرج":"033_037_038.mp3","امر":"033_037_048.mp3","مفعولا":"033_037_050.mp3","يلد":"112_003_002.mp3","يولد":"112_003_004.mp3","اسرائيل":"061_006_007.mp3","اليكم":"061_006_011.mp3","يدي":"061_006_015.mp3","ومبشرا":"061_006_018.mp3","برسول":"061_006_019.mp3","ياتي":"061_006_020.mp3","بعدي":"061_006_022.mp3","احمد":"061_006_024.mp3","سحر":"061_006_031.mp3","مبين":"061_006_032.mp3","يدا":"111_001_002.mp3","لهب":"111_001_004.mp3","وتب":"111_001_005.mp3","واذا":"076_020_001.mp3","نعيما":"076_020_005.mp3","وملكا":"076_020_006.mp3","كبيرا":"076_020_007.mp3","يكن":"112_004_002.mp3","البرق":"002_020_002.mp3","يخطف":"002_020_003.mp3","ابصارهم":"002_020_004.mp3","قاموا":"002_020_014.mp3","الرسول":"002_214_020.mp3","متي":"002_214_024.mp3","نصر":"002_214_025.mp3","قريب":"002_214_032.mp3","وجهه":"002_148_002.mp3","الخيرات":"002_148_007.mp3","اين":"002_148_009.mp3","يات":"002_148_012.mp3","بكم":"002_148_013.mp3","جميعا":"002_148_015.mp3","منع":"002_114_004.mp3","مساجد":"002_114_005.mp3","عظيم":"002_114_032.mp3","يود":"002_105_002.mp3","المشركين":"002_105_009.mp3","يختص":"002_105_019.mp3","ذو":"002_105_025.mp3","الفضل":"002_105_026.mp3","انها":"002_071_004.mp3","الان":"002_071_019.mp3","جئت":"002_071_020.mp3","فذبحوها":"002_071_023.mp3","كادوا":"002_071_025.mp3","يفعلون":"002_071_026.mp3","كتاب":"002_089_003.mp3","عند":"002_089_005.mp3","معهم":"002_089_009.mp3","واخر":"003_007_012.mp3","قلوبهم":"003_007_018.mp3","ابتغاء":"003_007_024.mp3","امنا":"003_007_039.mp3","حسن":"003_037_004.mp3","حسنا":"003_037_007.mp3","دخل":"003_037_012.mp3","عليها":"003_037_013.mp3","وجد":"003_037_016.mp3","القتال":"002_216_003.mp3","وعسي":"002_216_008.mp3","تكرهوا":"002_216_010.mp3","شر":"002_216_021.mp3","وانتم":"002_216_026.mp3","مر":"002_259_003.mp3","قريه":"002_259_005.mp3","وهي":"002_259_006.mp3","عام":"002_259_021.mp3","بعثه":"002_259_023.mp3","كم":"002_259_026.mp3","يوما":"002_259_031.mp3","بعض":"002_259_033.mp3","بل":"002_259_037.mp3","طعامك":"002_259_043.mp3","شديد":"003_004_015.mp3","انتقام":"003_004_020.mp3","فضل":"004_073_003.mp3","ليقولن":"004_073_006.mp3","تكن":"004_073_009.mp3","كنت":"004_073_014.mp3","الحياه":"010_024_003.mp3","انزلناه":"010_024_006.mp3","نبات":"010_024_011.mp3","ياكل":"010_024_014.mp3","والانعام":"010_024_016.mp3","اخذت":"010_024_019.mp3","وظن":"010_024_023.mp3","فجعلناها":"010_024_033.mp3","حصيدا":"010_024_034.mp3","تغن":"010_024_037.mp3","بالامس":"010_024_038.mp3","كذلك":"010_024_040.mp3","قائم":"003_039_004.mp3","قلوب":"003_151_003.mp3","النار":"003_151_017.mp3","وبئس":"003_151_019.mp3","مثوي":"003_151_020.mp3","ابراهيم":"003_067_003.mp3","حنيفا":"003_067_009.mp3","اشكر":"031_012_006.mp3","يشكر":"031_012_010.mp3","فانما":"031_012_011.mp3","لنفسه":"031_012_013.mp3","غني":"031_012_019.mp3","فخرج":"028_021_001.mp3","خائفا":"028_021_003.mp3","يترقب":"028_021_004.mp3","يسخر":"049_011_005.mp3","قوم":"049_011_006.mp3","عسي":"049_011_009.mp3","يكونوا":"049_011_011.mp3","نساء":"049_011_015.mp3","بئس":"049_011_031.mp3","الاسم":"049_011_032.mp3","انفق":"018_042_008.mp3","احدا":"018_042_019.mp3","اسم":"055_078_002.mp3","الجلال":"055_078_005.mp3","لفي":"026_097_004.mp3","يرحمكم":"017_008_004.mp3","وجعلنا":"017_008_010.mp3","جهنم":"017_008_011.mp3","ودخل":"018_035_001.mp3","اظن":"018_035_008.mp3","فعل":"021_059_003.mp3","بشر":"016_058_002.mp3","احدهم":"016_058_003.mp3","ظل":"016_058_005.mp3","مسودا":"016_058_007.mp3","سمع":"058_001_002.mp3","قول":"058_001_004.mp3","تجادلك":"058_001_006.mp3","اقرا":"096_001_001.mp3","باسم":"096_001_002.mp3","قام":"072_019_003.mp3"};
+var QURAN_AYAH_AUDIO = [["بسم الله الرحمن الرحيم","001001"],["الحمد لله رب العالمين","001002"],["مالك يوم الدين","001004"],["اياك نعبد واياك نستعين","001005"],["اهدنا الصراط المستقيم","001006"],["صراط الذين انعمت عليهم غير المغضوب عليهم","001007"],["ذلك الكتاب لا ريب فيه","002002"],["اولئك علي هدي من ربهم","002005"],["اولئك هم المفلحون","002005"],["ان الذين كفروا سواء عليهم","002006"],["واذ قال ربك للملائكه","002030"],["اقيموا الصلاه","002043"],["ليس البر ان تولوا وجوهكم","002177"],["كتب عليكم الصيام","002183"],["الله لا اله الا هو الحي القيوم","002255"],["ومن يؤت الحكمه فقد اوتي خيرا كثيرا","002269"],["لا يكلف الله نفسا الا وسعها","002286"],["شهد الله انه لا اله الا هو","003018"],["هنالك دعا زكريا ربه","003038"],["انما المسيح عيسي ابن مريم","004171"],["قالوا يا موسي انا هاهنا قاعدون","005024"],["قال هذا ربي هذا اكبر","006078"],["تلكم الجنه التي اورثتموها","007043"],["هذه ناقه الله لكم ايه","007073"],["ذلكم خير لكم ان كنتم تعلمون","009041"],["تلك ايات الكتاب الحكيم","010001"],["وهؤلاء بناتي هن اطهر لكم","011078"],["ما هذا بشرا","012031"],["تالله تفتا تذكر يوسف","012085"],["لئن شكرتم لازيدنكم","014007"],["سبحان الذي اسري بعبده","017001"],["ان السمع والبصر والفؤاد كل اولئك كان عنه مسئولا","017036"],["جاء الحق وزهق الباطل","017081"],["هؤلاء قومنا اتخذوا من دونه الهه","018015"],["انا اكثر منك مالا واعز نفرا","018034"],["قال اني عبد الله اتاني الكتاب","019030"],["اسمع بهم وابصر","019038"],["هذان خصمان اختصموا في ربهم","022019"],["اني اريد ان انكحك احدي ابنتي هاتين","028027"],["فذانك برهانان من ربك","028032"],["فلما قضي زيد منها وطرا","033037"],["نعم العبد انه اواب","038030"],["هذا كتابنا ينطق عليكم بالحق","045029"],["وهو الذي كف ايديهم عنكم ببطن مكه","048024"],["محمد رسول الله","048029"],["ومبشرا برسول ياتي من بعدي اسمه احمد","061006"],["واذا رايت ثم رايت نعيما","076020"],["تبت يدا ابي لهب وتب","111001"],["قل هو الله احد","112001"],["الله الصمد","112002"],["لم يلد ولم يولد","112003"],["ولم يكن له كفوا احد","112004"]];
+function normalizeForQuranLookup(text) {
+	return String(text || "")
+		.replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+		.replace(/[أإآٱ]/g, "ا")
+		.replace(/ى/g, "ي")
+		.replace(/ة/g, "ه")
+		.replace(/[^\u0621-\u064A\s]/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+function resolveQuranAudioUrl(cleanedText) {
+	const norm = normalizeForQuranLookup(cleanedText);
+	if (!norm) return null;
+	// 1. Check multi-word Quranic Ayah matches (EveryAyah Mishary Alafasy 128kbps)
+	const words = norm.split(" ").filter(Boolean);
+	if (words.length >= 3) {
+		for (let i = 0; i < QURAN_AYAH_AUDIO.length; i++) {
+			const [phrase, ayahCode] = QURAN_AYAH_AUDIO[i];
+			if (norm === phrase || norm.includes(phrase) || (norm.length >= 16 && phrase.includes(norm))) {
+				return { url: EVERYAYAH_ALAFASY_BASE + ayahCode + ".mp3", kind: "ayah", rate: 1 };
+			}
+		}
+	}
+	// 2. Check exact single-word human Quranic WBW MP3 (audio.qurancdn.com/wbw/...)
+	if (words.length === 1) {
+		const w = words[0];
+		if (QURAN_WORD_AUDIO[w]) {
+			return { url: QURAN_WBW_BASE + QURAN_WORD_AUDIO[w], kind: "wbw", rate: .96 };
+		}
+	}
+	return null;
+}
+function playRemoteMp3Url(url, playbackId, seq, onStart, playbackRate = 1, timeoutMs = 4200) {
+	return new Promise((resolve) => {
+		if (typeof window === "undefined" || typeof Audio === "undefined" || seq !== exampleSeq) {
+			resolve(false);
+			return;
+		}
+		let settled = false;
+		const audio = new Audio();
+		audio.preload = "auto";
+		audio.src = url;
+		try { audio.playbackRate = playbackRate; } catch {}
+		activeExampleAudio = audio;
+		const finish = (ok) => {
+			if (settled) return;
+			settled = true;
+			if (timer) { clearTimeout(timer); timer = null; }
+			audio.onplaying = null;
+			audio.onended = null;
+			audio.onerror = null;
+			if (!ok) {
+				try { audio.pause(); audio.src = ""; } catch {}
+				if (activeExampleAudio === audio) activeExampleAudio = null;
+			}
+			resolve(ok);
+		};
+		let timer = setTimeout(() => finish(false), timeoutMs);
+		audio.onplaying = () => {
+			if (seq !== exampleSeq) { finish(false); return; }
+			if (timer) { clearTimeout(timer); timer = null; }
+			try { audio.playbackRate = playbackRate; } catch {}
+			onStart?.();
+			setPlaybackState({
+				activeId: playbackId,
+				status: "playing",
+				isPlaying: true,
+				source: "online-example",
+				activeHemistich: null
+			});
+		};
+		audio.onended = () => {
+			if (activeExampleAudio === audio) activeExampleAudio = null;
+			finish(seq === exampleSeq);
+		};
+		audio.onerror = () => finish(false);
+		const playPromise = audio.play();
+		if (playPromise && typeof playPromise.catch === "function") {
+			playPromise.catch(() => finish(false));
+		}
+	});
+}
+function playOnlineArabicTtsMp3(cleanedText, playbackId, seq, onStart) {
+	if (typeof navigator !== "undefined" && navigator.onLine === false) return Promise.resolve(false);
+	const trimmed = cleanedText.slice(0, 180);
+	const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=" + encodeURIComponent(trimmed);
+	return playRemoteMp3Url(url, playbackId, seq, onStart, recitationModeEnabled ? .88 : .95, 3800);
+}
 async function speakArabicExample(text, options) {
 	const playbackId = options?.id || `example:${text}`;
 	if (!options?.forceReplay && currentState.status !== "idle" && currentState.activeId === playbackId) {
@@ -145119,7 +145510,32 @@ async function speakArabicExample(text, options) {
 		options?.onEnd?.();
 		return false;
 	}
-	const cachedBlobUrl = exampleAudioBlobCache.get(cleaned);
+	const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+	// Tier 1 & 2: When Quranic Recitation Mode is ON & online, play genuine human Quranic Ayah or WBW MP3 first!
+	if (recitationModeEnabled && isOnline) {
+		const quranMatch = resolveQuranAudioUrl(cleaned);
+		if (quranMatch) {
+			setPlaybackState({
+				activeId: playbackId,
+				status: "loading",
+				isPlaying: false,
+				source: "online-example",
+				activeHemistich: null
+			});
+			const qOk = await playRemoteMp3Url(quranMatch.url, playbackId, seq, options?.onStart, quranMatch.rate, 4500);
+			if (seq !== exampleSeq) {
+				options?.onEnd?.();
+				return false;
+			}
+			if (qOk) {
+				if (seq === exampleSeq) stopAllAudio();
+				options?.onEnd?.();
+				return true;
+			}
+		}
+	}
+	// Tier 3a: Cached Edge Neural Hamdan MP3 Blob
+	const cachedBlobUrl = exampleAudioBlobCache.get(getExampleAudioCacheKey(cleaned));
 	if (cachedBlobUrl) {
 		setPlaybackState({
 			activeId: playbackId,
@@ -145133,38 +145549,49 @@ async function speakArabicExample(text, options) {
 		options?.onEnd?.();
 		return ok;
 	}
-	if (!isEdgeTtsAvailable()) {
+	// Tier 3b: Live Edge Neural Hamdan MP3 synthesis (HTML5 Audio)
+	if (isEdgeTtsAvailable()) {
 		setPlaybackState({
 			activeId: playbackId,
-			status: "playing",
-			isPlaying: true,
+			status: "loading",
+			isPlaying: false,
 			source: "online-example",
 			activeHemistich: null
 		});
-		const fallbackOk = await speakWithLocalFallback(cleaned, playbackId, seq, options?.onStart);
-		if (seq === exampleSeq) stopAllAudio();
-		options?.onEnd?.();
-		return fallbackOk;
+		const generatedBlobUrl = await synthesizeHamdanNeuralBlob(cleaned, seq === exampleSeq);
+		if (seq !== exampleSeq) {
+			options?.onEnd?.();
+			return false;
+		}
+		if (generatedBlobUrl) {
+			if (await playBlobUrl(generatedBlobUrl, playbackId, seq, options?.onStart)) {
+				if (seq === exampleSeq) stopAllAudio();
+				options?.onEnd?.();
+				return true;
+			}
+		}
 	}
-	setPlaybackState({
-		activeId: playbackId,
-		status: "loading",
-		isPlaying: false,
-		source: "online-example",
-		activeHemistich: null
-	});
-	const generatedBlobUrl = await synthesizeHamdanNeuralBlob(cleaned, seq === exampleSeq);
-	if (seq !== exampleSeq) {
-		options?.onEnd?.();
-		return false;
-	}
-	if (generatedBlobUrl) {
-		if (await playBlobUrl(generatedBlobUrl, playbackId, seq, options?.onStart)) {
+	// Tier 3c: Natural Online Arabic TTS MP3 via HTML5 Audio (no robotic speechSynthesis when online!)
+	if (isOnline && seq === exampleSeq) {
+		setPlaybackState({
+			activeId: playbackId,
+			status: "loading",
+			isPlaying: false,
+			source: "online-example",
+			activeHemistich: null
+		});
+		const onlineMp3Ok = await playOnlineArabicTtsMp3(cleaned, playbackId, seq, options?.onStart);
+		if (seq !== exampleSeq) {
+			options?.onEnd?.();
+			return false;
+		}
+		if (onlineMp3Ok) {
 			if (seq === exampleSeq) stopAllAudio();
 			options?.onEnd?.();
 			return true;
 		}
 	}
+	// Tier 4: Offline-only (or network-failure) fallback to browser speechSynthesis
 	if (seq !== exampleSeq) {
 		options?.onEnd?.();
 		return false;
@@ -150766,6 +151193,13 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 	const [correctFirstTryCount, setCorrectFirstTryCount] = (0, import_react.useState)(0);
 	const [totalGradedAttempts, setTotalGradedAttempts] = (0, import_react.useState)(0);
 	const [completed, setCompleted] = (0, import_react.useState)(false);
+	const [recitationMode, setRecitationModeUi] = useRecitationMode();
+	const [autoPlayAudio, setAutoPlayAudio] = useLessonAutoPlay();
+	const lessonAudioState = useAudioPlaybackState();
+	const lessonBaytRange = (0, import_react.useMemo)(() => getLessonBaytRange(lesson), [lesson]);
+	const lessonReciteId = `lesson-recite-${lesson.id}`;
+	const isLessonReciting = lessonAudioState.activeId === lessonReciteId && lessonAudioState.status === "playing";
+	const isLessonReciteLoading = lessonAudioState.activeId === lessonReciteId && lessonAudioState.status === "loading";
 	const [status, setStatus] = (0, import_react.useState)("idle");
 	const [feedbackTitle, setFeedbackTitle] = (0, import_react.useState)("");
 	const [feedbackBody, setFeedbackBody] = (0, import_react.useState)("");
@@ -150796,6 +151230,25 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 	const [halLinkPick, setHalLinkPick] = (0, import_react.useState)({ halId: null, sahibId: null, rabitId: null });
 	const currentItem = queue[currentIndex];
 	const currentQuestion = currentItem?.question;
+	(0, import_react.useEffect)(() => {
+		if (!autoPlayAudio || !soundEnabled || !currentQuestion || completed) return;
+		let primaryAr = "";
+		if (currentQuestion.type === "micro_learn") {
+			if (Array.isArray(currentQuestion.bayts) && currentQuestion.bayts.length > 0) {
+				primaryAr = `${currentQuestion.bayts[0].hemistich1 || ""}، ${currentQuestion.bayts[0].hemistich2 || ""}`;
+			} else if (Array.isArray(currentQuestion.examples) && currentQuestion.examples.length > 0) {
+				primaryAr = currentQuestion.examples[0].arabic || "";
+			}
+		} else {
+			primaryAr = currentQuestion.sentenceAr || currentQuestion.phraseAr || currentQuestion.statementAr || currentQuestion.verbAr || currentQuestion.baseWordAr || currentQuestion.activeSentenceAr || currentQuestion.promptAr || currentQuestion.verbOrSentenceAr || currentQuestion.baseSentenceAr || currentQuestion.indefiniteAr || currentQuestion.fullSentenceAr || "";
+		}
+		const cleanTarget = cleanArabicExampleForSpeech(primaryAr);
+		if (!cleanTarget) return;
+		const timer = setTimeout(() => {
+			speakArabic(cleanTarget);
+		}, 280);
+		return () => clearTimeout(timer);
+	}, [autoPlayAudio, soundEnabled, currentItem?.instanceKey, completed]);
 	(0, import_react.useEffect)(() => {
 		stopAllAudio();
 		setStatus("idle");
@@ -151835,6 +152288,14 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 								})]
 							})]
 						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setAutoPlayAudio(!autoPlayAudio),
+							title: "ഓരോ കാർഡിലും അറബി ഓട്ടോ-പ്ലേ ചെയ്യുക",
+							"aria-pressed": autoPlayAudio,
+							className: `alfiyyah-autoplay-pill ${autoPlayAudio ? "is-active" : ""}`,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "aria-hidden": "true", children: autoPlayAudio ? "🔊" : "🔇" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ഓട്ടോ" })]
+						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
 							onClick: onToggleSound,
@@ -151849,9 +152310,58 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 					]
 				})
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
-				className: "flex-1 max-w-3xl w-full mx-auto px-4 pt-6 pb-40",
-				children: currentQuestion && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+				className: "flex-1 max-w-3xl w-full mx-auto px-4 pt-5 pb-40",
+				children: [
+					lessonBaytRange && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "alfiyyah-recite-bar",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								id: "lesson-recitation-btn",
+								onClick: () => playBaytRangeRecitation({
+									id: lessonReciteId,
+									firstBayt: lessonBaytRange.firstBayt,
+									start: lessonBaytRange.start,
+									end: lessonBaytRange.end
+								}),
+								className: `alfiyyah-recite-btn ${isLessonReciting ? "is-playing" : ""}`,
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: "17px", lineHeight: 1 }, "aria-hidden": "true", children: isLessonReciteLoading ? "⏳" : isLessonReciting ? "⏸️" : "🎙️" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										style: { textAlign: "left" },
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isLessonReciteLoading ? "പാരായണം ലോഡ് ചെയ്യുന്നു..." : isLessonReciting ? "പാരായണം നിർത്താം" : "ബൈത്ത് പാരായണം കേൾക്കാം" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "alfiyyah-recite-sub", children: `${lessonBaytRange.label} • ശൈഖ് യൂസുഫ് അൽ-അയ്നത്തി` })
+										]
+									}),
+									isLessonReciting && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "alfiyyah-eq-wave",
+										"aria-hidden": "true",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "alfiyyah-eq-bar" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "alfiyyah-eq-bar" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "alfiyyah-eq-bar" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "alfiyyah-eq-bar" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "alfiyyah-eq-bar" })
+										]
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => setRecitationModeUi(!recitationMode),
+								"aria-pressed": recitationMode,
+								title: "ഖുർആൻ ശൈലി (Tartil Recitation Voice)",
+								className: `alfiyyah-mode-pill ${recitationMode ? "is-active" : ""}`,
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "🕌 ഖുർആൻ ശൈലി" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: "10px", opacity: 0.9 }, children: recitationMode ? "ON" : "OFF" })
+								]
+							})
+						]
+					}),
+					currentQuestion && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: `animate-pop ${shakeTrigger ? "animate-shake" : ""}`,
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -152442,6 +152952,7 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 						})
 					]
 				}, currentItem.instanceKey)
+				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("footer", {
 				className: `fixed bottom-0 left-0 right-0 z-30 border-t transition-colors ${status === "correct" ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/95 dark:border-emerald-800" : status === "wrong" ? "bg-rose-50 border-rose-200 dark:bg-rose-950/95 dark:border-rose-800" : "bg-white/95 border-slate-200 dark:bg-slate-900/95 dark:border-slate-800 backdrop-blur-md"}`,
@@ -153841,6 +154352,7 @@ function App() {
 	const [upcomingPreview, setUpcomingPreview] = (0, import_react.useState)(null);
 	const [resetModalOpen, setResetModalOpen] = (0, import_react.useState)(false);
 	const [teacherToast, setTeacherToast] = (0, import_react.useState)(null);
+	const [recitationMode, setRecitationModeUi] = useRecitationMode();
 	const titleTapTimesRef = (0, import_react.useRef)([]);
 	(0, import_react.useEffect)(() => {
 		if (!teacherToast) return;
@@ -154066,6 +154578,14 @@ function App() {
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
+							onClick: () => setRecitationModeUi(!recitationMode),
+							title: "ഖുർആൻ ശൈലി (Recitation Mode)",
+							"aria-pressed": recitationMode,
+							className: `alfiyyah-mode-pill ${recitationMode ? "is-active" : ""}`,
+							children: "🕌 ഖുർആൻ ശൈലി"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
 							onClick: toggleTheme,
 							"aria-label": "തീം മാറ്റുക",
 							className: "min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer",
@@ -154127,6 +154647,13 @@ function App() {
 									className: "min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap",
 									children: [progress.soundEnabled ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { className: "h-4 w-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VolumeX, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: progress.soundEnabled ? "ശബ്ദം" : "മ്യൂട്ട്" })]
 								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => setRecitationModeUi(!recitationMode),
+								"aria-pressed": recitationMode,
+								className: `w-full justify-center alfiyyah-mode-pill ${recitationMode ? "is-active" : ""}`,
+								style: { width: "100%", justifyContent: "center", padding: "9px 12px" },
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "🕌 ഖുർആൻ ശൈലി" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { opacity: 0.9, fontSize: "10.5px" }, children: recitationMode ? "(ON)" : "(OFF)" })]
 							})]
 						})]
 					}),

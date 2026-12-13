@@ -35646,7 +35646,7 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 											"aria-hidden": "true",
 											children: "·"
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: unit.baytRange }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: getUnitBaytRange(unit) }),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 											"aria-hidden": "true",
 											children: "·"
@@ -42774,8 +42774,139 @@ var FillBlankView = ({ question, selectedId, status, onSelect }) => {
 	});
 };
 // src/components/Modals.tsx
+function getUnitBaytRange(unit) {
+	if (!unit) return "";
+	if (typeof unit.baytRange === "string" && unit.baytRange.trim()) return unit.baytRange.trim();
+	if (typeof unit.subtitleMl === "string") {
+		const m = unit.subtitleMl.match(/ബൈത്ത്\s*\d+\s*[–-]\s*\d+|ബൈത്ത്\s*\d+/);
+		if (m) return m[0];
+	}
+	const nums = [];
+	const lessons = Array.isArray(unit.lessons) ? unit.lessons : [];
+	for (let i = 0; i < lessons.length; i++) {
+		const qs = Array.isArray(lessons[i]?.questions) ? lessons[i].questions : [];
+		for (let j = 0; j < qs.length; j++) {
+			const bayts = Array.isArray(qs[j]?.bayts) ? qs[j].bayts : [];
+			for (let k = 0; k < bayts.length; k++) {
+				const n = bayts[k]?.number ?? bayts[k]?.baytNumber;
+				if (typeof n === "number" && Number.isFinite(n)) nums.push(n);
+			}
+		}
+	}
+	if (nums.length > 0) {
+		const minB = Math.min(...nums);
+		const maxB = Math.max(...nums);
+		return minB === maxB ? `ബൈത്ത് ${minB}` : `ബൈത്ത് ${minB}–${maxB}`;
+	}
+	return "";
+}
+function buildUnitSummaryData(unit) {
+	if (!unit) {
+		return { baytRange: "", introMl: "", points: [] };
+	}
+	const baytRange = getUnitBaytRange(unit);
+	const rawSubtitle = typeof unit.subtitleMl === "string" ? unit.subtitleMl.trim() : "";
+	const cleanSubtitle = rawSubtitle.replace(/^(?:അൽഫിയ\s+)?ബൈത്ത്\s*\d+(?:\s*[–-]\s*\d+)?\s*[•·-]\s*/, "").trim();
+	const introMl = typeof unit.summaryIntroMl === "string" && unit.summaryIntroMl.trim()
+		? unit.summaryIntroMl.trim()
+		: cleanSubtitle
+			? `${unit.titleMl || ""}${baytRange ? ` (${baytRange})` : ""}: ${cleanSubtitle} എന്നീ പ്രധാന വ്യാകരണ നിയമങ്ങളും ഉദാഹരണങ്ങളും താഴെ സംഗ്രഹിക്കുന്നു.`
+			: `${unit.titleMl || "ഈ അധ്യായം"} — പ്രധാന വ്യാകരണ നിയമങ്ങളും ഉദാഹരണങ്ങളും താഴെ സംഗ്രഹിക്കുന്നു.`;
+	if (Array.isArray(unit.summaryPoints) && unit.summaryPoints.length > 0) {
+		const normalized = unit.summaryPoints.filter(Boolean).map((pt) => ({
+			headingAr: pt.headingAr || unit.titleAr || "",
+			headingMl: pt.headingMl || "",
+			explanationMl: pt.explanationMl || "",
+			bayts: Array.isArray(pt.bayts) ? pt.bayts : [],
+			examples: Array.isArray(pt.examples)
+				? pt.examples.filter((ex) => ex && (ex.ar || ex.arabic)).map((ex) => ({
+					ar: ex.ar || ex.arabic || "",
+					ml: ex.ml || ex.meaningMl || ex.malayalam || ""
+				}))
+				: []
+		}));
+		return { baytRange, introMl, points: normalized };
+	}
+	const dynamicPoints = [];
+	const lessons = Array.isArray(unit.lessons) ? unit.lessons : [];
+	for (let i = 0; i < lessons.length; i++) {
+		const lesson = lessons[i];
+		if (!lesson) continue;
+		const qs = Array.isArray(lesson.questions) ? lesson.questions : [];
+		for (let j = 0; j < qs.length; j++) {
+			const q = qs[j];
+			if (!q || q.type !== "micro_learn") continue;
+			const bayts = Array.isArray(q.bayts)
+				? q.bayts.filter((b) => b && (b.hemistich1 || b.hemistich2))
+				: [];
+			const bNums = bayts.map((b) => b.number ?? b.baytNumber).filter((n) => typeof n === "number");
+			const baytPrefixAr = bNums.length > 1
+				? `الأَبْيَاتُ ${bNums[0]}–${bNums[bNums.length - 1]}`
+				: bNums.length === 1
+					? `الْبَيْتُ ${bNums[0]}`
+					: "";
+			const headingAr = lesson.titleAr || (bayts.length > 0 && bayts[0].hemistich1
+				? (baytPrefixAr ? `${baytPrefixAr} · ${bayts[0].hemistich1}` : bayts[0].hemistich1)
+				: unit.titleAr || "");
+			const headingMl = q.titleMl || lesson.titleMl || "";
+			const descParts = [];
+			for (const candidate of [q.ruleMl, q.explanationMl, q.meaningMl]) {
+				if (typeof candidate !== "string") continue;
+				const trimmed = candidate.trim();
+				if (!trimmed) continue;
+				if (!descParts.some((existing) => existing === trimmed || existing.includes(trimmed))) {
+					descParts.push(trimmed);
+				}
+			}
+			const examples = Array.isArray(q.examples)
+				? q.examples.filter((ex) => ex && (ex.arabic || ex.ar)).map((ex) => ({
+					ar: ex.arabic || ex.ar || "",
+					ml: ex.meaningMl || ex.malayalam || ex.ml || ""
+				}))
+				: [];
+			dynamicPoints.push({
+				headingAr,
+				headingMl,
+				explanationMl: descParts.join(" "),
+				bayts,
+				examples
+			});
+		}
+	}
+	if (dynamicPoints.length === 0) {
+		for (let i = 0; i < lessons.length; i++) {
+			const lesson = lessons[i];
+			if (!lesson) continue;
+			const qs = Array.isArray(lesson.questions) ? lesson.questions : [];
+			const collectedEx = [];
+			let firstRule = "";
+			for (let j = 0; j < qs.length; j++) {
+				const q = qs[j];
+				if (!q) continue;
+				if (!firstRule && typeof q.explanationMl === "string" && q.explanationMl.trim()) {
+					firstRule = q.explanationMl.trim();
+				}
+				const arText = q.sentenceAr || q.phraseAr || q.promptAr || q.arabic || "";
+				if (arText && collectedEx.length < 4) {
+					collectedEx.push({ ar: arText, ml: q.meaningMl || q.promptMl || "" });
+				}
+			}
+			if (firstRule || collectedEx.length > 0) {
+				dynamicPoints.push({
+					headingAr: lesson.titleAr || unit.titleAr || "",
+					headingMl: lesson.titleMl || unit.titleMl || "",
+					explanationMl: firstRule || unit.subtitleMl || "",
+					bayts: [],
+					examples: collectedEx
+				});
+			}
+		}
+	}
+	return { baytRange, introMl, points: dynamicPoints };
+}
 var UnitSummaryModal = ({ unit, pendingLesson, onClose, onStartPendingLesson }) => {
 	if (!unit) return null;
+	const summary = buildUnitSummaryData(unit);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 		className: "fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4",
 		role: "dialog",
@@ -42793,7 +42924,7 @@ var UnitSummaryModal = ({ unit, pendingLesson, onClose, onStartPendingLesson }) 
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 								className: "text-xs font-semibold text-emerald-700 dark:text-emerald-400",
-								children: ["خُلَاصَةُ الْبَابِ · നിയമ സംഗ്രഹം · ", unit.baytRange]
+								children: ["خُلَاصَةُ الْبَابِ · നിയമ സംഗ്രഹം", summary.baytRange ? ` · ${summary.baytRange}` : ""]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 								dir: "rtl",
@@ -42815,27 +42946,51 @@ var UnitSummaryModal = ({ unit, pendingLesson, onClose, onStartPendingLesson }) 
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex-1 overflow-y-auto p-6 space-y-6",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					children: [summary.introMl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed",
-						children: unit.summaryIntroMl
+						children: summary.introMl
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "space-y-6",
-						children: unit.summaryPoints.map((pt, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						children: summary.points.map((pt, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 space-y-3",
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [pt.headingAr && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
 									dir: "rtl",
 									className: "font-arabic-ui text-lg font-bold text-emerald-700 dark:text-emerald-400 text-right sm:text-left",
 									children: pt.headingAr
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-sm font-bold text-slate-900 dark:text-white",
+								}), pt.headingMl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "text-sm font-bold text-slate-900 dark:text-white mt-0.5",
 									children: pt.headingMl
 								})] }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								Array.isArray(pt.bayts) && pt.bayts.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "space-y-2 rounded-xl border border-emerald-200/70 dark:border-emerald-800/50 bg-emerald-50/50 dark:bg-emerald-950/30 p-3",
+									children: pt.bayts.map((b, bIdx) => {
+										const bNum = b.number ?? b.baytNumber;
+										const fullVerse = [b.hemistich1, b.hemistich2].filter(Boolean).join("   ");
+										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex items-center justify-between gap-2.5",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "min-w-0 flex-1 space-y-0.5",
+												children: [bNum && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "text-[11px] font-bold text-emerald-700 dark:text-emerald-400",
+													children: `ബൈത്ത് ${bNum}`
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+													dir: "rtl",
+													className: "font-arabic text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed text-right",
+													children: [b.hemistich1, b.hemistich2 ? `  ✦  ${b.hemistich2}` : ""]
+												})]
+											}), fullVerse && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpeakButton, {
+												text: fullVerse,
+												size: "sm"
+											})]
+										}, bIdx);
+									})
+								}),
+								pt.explanationMl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 									className: "text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed",
 									children: pt.explanationMl
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								Array.isArray(pt.examples) && pt.examples.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 									className: "space-y-2 pt-1",
 									children: pt.examples.map((ex, eIdx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 px-3.5 py-2.5 flex items-center justify-between gap-3",
@@ -42845,7 +43000,7 @@ var UnitSummaryModal = ({ unit, pendingLesson, onClose, onStartPendingLesson }) 
 												dir: "rtl",
 												className: "font-arabic-ui text-base sm:text-lg font-bold text-slate-900 dark:text-white text-right",
 												children: ex.ar
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											}), ex.ml && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 												className: "text-xs text-slate-600 dark:text-slate-400 mt-0.5",
 												children: ex.ml
 											})]
@@ -44183,13 +44338,98 @@ function App() {
 	});
 }
 // src/main.tsx
+class AlfiyyahErrorBoundary extends import_react.Component {
+	constructor(props) {
+		super(props);
+		this.state = { hasError: false, message: "" };
+	}
+	static getDerivedStateFromError(error) {
+		return {
+			hasError: true,
+			message: error && error.message ? String(error.message) : ""
+		};
+	}
+	componentDidCatch(error, info) {
+		console.error("[Alfiyyah ErrorBoundary]", error, info);
+	}
+	render() {
+		if (this.state.hasError) {
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "w-full max-w-md rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 text-center space-y-4 shadow-lg",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							dir: "rtl",
+							className: "font-arabic text-2xl font-bold text-emerald-700 dark:text-emerald-400",
+							children: "أَلْفِيَّةُ ابْنِ مَالِكٍ"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+							className: "text-lg font-extrabold text-slate-900 dark:text-white",
+							children: "ക്ഷമിക്കണം, ചെറിയൊരു സാങ്കേതിക തകരാർ സംഭവിച്ചു"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-sm text-slate-600 dark:text-slate-400 leading-relaxed",
+							children: "നിങ്ങളുടെ പഠന പുരോഗതി സുരക്ഷിതമാണ്. തുടരാൻ താഴെയുള്ള ബട്ടൺ അമർത്തുക."
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => this.setState({ hasError: false, message: "" }),
+									className: "w-full sm:w-auto min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold border-b-4 border-emerald-800 active:border-b-0 cursor-pointer",
+									children: "വീണ്ടും ശ്രമിക്കുക"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => window.location.reload(),
+									className: "w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer",
+									children: "പേജ് റീലോഡ് ചെയ്യുക"
+								})
+							]
+						})
+					]
+				})
+			});
+		}
+		return this.props.children;
+	}
+}
+function renderMountFallback(rootEl) {
+	if (!rootEl) return;
+	rootEl.textContent = "";
+	const wrap = document.createElement("div");
+	wrap.className = "min-h-screen flex items-center justify-center bg-slate-50 p-6";
+	const card = document.createElement("div");
+	card.className = "w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center space-y-4 shadow-lg";
+	const heading = document.createElement("h1");
+	heading.className = "text-lg font-extrabold text-slate-900";
+	heading.textContent = "ആപ്പ് ലോഡ് ചെയ്യുന്നതിൽ തടസ്സമുണ്ടായി";
+	const desc = document.createElement("p");
+	desc.className = "text-sm text-slate-600";
+	desc.textContent = "പേജ് ഒരിക്കൽ കൂടി റീലോഡ് ചെയ്തു നോക്കുക.";
+	const btn = document.createElement("button");
+	btn.type = "button";
+	btn.className = "min-h-[46px] px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold cursor-pointer";
+	btn.textContent = "വീണ്ടും ശ്രമിക്കുക";
+	btn.addEventListener("click", () => window.location.reload());
+	card.appendChild(heading);
+	card.appendChild(desc);
+	card.appendChild(btn);
+	wrap.appendChild(card);
+	rootEl.appendChild(wrap);
+}
 function mountAlfiyyahApp() {
+	const rootEl = document.getElementById("root");
 	try {
-		const rootEl = document.getElementById("root");
 		if (!rootEl) return;
-		(0, import_client.createRoot)(rootEl).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
+		(0, import_client.createRoot)(rootEl).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlfiyyahErrorBoundary, {
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {})
+		}));
 	} catch (err) {
 		console.error("[Alfiyyah Mount Error]", err);
+		renderMountFallback(rootEl);
 	}
 }
 if (document.readyState === "loading") {

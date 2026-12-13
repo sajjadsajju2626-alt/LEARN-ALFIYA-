@@ -34201,7 +34201,9 @@ var currentState = {
 	status: "idle",
 	isPlaying: false,
 	source: null,
-	activeHemistich: null
+	activeHemistich: null,
+	activeBaytNumber: null,
+	currentTime: null
 };
 var ytPlayer = null;
 var ytReady = false;
@@ -34239,13 +34241,37 @@ function cleanupExampleAudio() {exampleSeq += 1;activeUtterance = null;if (typeo
 	if (ytPlayer && ytReady) try {
 		ytPlayer.pauseVideo();
 	} catch {}
-	if (currentState.status !== "idle" || currentState.activeId !== null) setPlaybackState({
+	if (currentState.status !== "idle" || currentState.activeId !== null || currentState.activeBaytNumber !== null) setPlaybackState({
 		activeId: null,
 		status: "idle",
 		isPlaying: false,
 		source: null,
-		activeHemistich: null
+		activeHemistich: null,
+		activeBaytNumber: null,
+		currentTime: null
 	});
+}
+function resolveActiveClipSegment(clip, currentTime) {
+	if (!clip) return { baytNumber: null, half: 1 };
+	const segs = Array.isArray(clip.baytSegments) && clip.baytSegments.length > 0 ? clip.baytSegments : null;
+	if (segs) {
+		let activeSeg = segs[0];
+		for (let i = 0; i < segs.length; i++) {
+			if (currentTime >= segs[i].start) activeSeg = segs[i];
+			else break;
+		}
+		const segMid = activeSeg.start + (activeSeg.end - activeSeg.start) * .5;
+		return {
+			baytNumber: activeSeg.baytNumber,
+			half: currentTime < segMid ? 1 : 2
+		};
+	}
+	const midpoint = clip.start + (clip.end - clip.start) * .5;
+	const fallbackNum = typeof clip.baytNumber === "number" ? clip.baytNumber : Number(clip.baytKey) || null;
+	return {
+		baytNumber: fallbackNum,
+		half: currentTime < midpoint ? 1 : 2
+	};
 }
 function startClipMonitoring(sessionId) {
 	clearMonitorInterval();
@@ -34267,18 +34293,21 @@ function startClipMonitoring(sessionId) {
 			if (playerState === YT_PLAYING) {
 				const delta = Math.abs(currentTime - activeClip.start);
 				const elapsed = Date.now() - activeClip.seekInitiatedAt;
-				if (delta <= 1.2) {
+				if (delta <= 1.8 && currentTime >= activeClip.start - 1.5 && currentTime < activeClip.end - .3) {
 					activeClip.settled = true;
 					try {
 						ytPlayer.unMute();
 						ytPlayer.setVolume(100);
 					} catch {}
+					const segInfo = resolveActiveClipSegment(activeClip, currentTime);
 					setPlaybackState({
 						activeId: activeClip.id,
 						status: "playing",
 						isPlaying: true,
 						source: "youtube",
-						activeHemistich: 1
+						activeHemistich: segInfo.half,
+						activeBaytNumber: segInfo.baytNumber,
+						currentTime
 					});
 					return;
 				}
@@ -34297,27 +34326,21 @@ function startClipMonitoring(sessionId) {
 						ytPlayer.unMute();
 						ytPlayer.setVolume(100);
 					} catch {}
+					const segInfo = resolveActiveClipSegment(activeClip, currentTime);
 					setPlaybackState({
 						activeId: activeClip.id,
 						status: "playing",
 						isPlaying: true,
 						source: "youtube",
-						activeHemistich: 1
+						activeHemistich: segInfo.half,
+						activeBaytNumber: segInfo.baytNumber,
+						currentTime
 					});
 				}
 			}
 			return;
 		}
 		if (playerState === YT_PLAYING) {
-			const midpoint = activeClip.start + (activeClip.end - activeClip.start) * .5;
-			const half = currentTime < midpoint ? 1 : 2;
-			if (currentState.activeId !== activeClip.id || currentState.status !== "playing" || currentState.activeHemistich !== half) setPlaybackState({
-				activeId: activeClip.id,
-				status: "playing",
-				isPlaying: true,
-				source: "youtube",
-				activeHemistich: half
-			});
 			if (currentTime >= activeClip.end) {
 				if (activeClip.repeat) {
 					activeClip.settled = false;
@@ -34342,10 +34365,23 @@ function startClipMonitoring(sessionId) {
 						status: "idle",
 						isPlaying: false,
 						source: null,
-						activeHemistich: null
+						activeHemistich: null,
+						activeBaytNumber: null,
+						currentTime: null
 					});
 				}
+				return;
 			}
+			const segInfo = resolveActiveClipSegment(activeClip, currentTime);
+			if (currentState.activeId !== activeClip.id || currentState.status !== "playing" || currentState.activeHemistich !== segInfo.half || currentState.activeBaytNumber !== segInfo.baytNumber) setPlaybackState({
+				activeId: activeClip.id,
+				status: "playing",
+				isPlaying: true,
+				source: "youtube",
+				activeHemistich: segInfo.half,
+				activeBaytNumber: segInfo.baytNumber,
+				currentTime
+			});
 		}
 	}, 100);
 }
@@ -34362,7 +34398,9 @@ function executeClipOnReadyPlayer(clip) {
 		status: "loading",
 		isPlaying: false,
 		source: "youtube",
-		activeHemistich: 1
+		activeHemistich: 1,
+		activeBaytNumber: clip.baytSegments?.[0]?.baytNumber ?? clip.baytNumber ?? (Number(clip.baytKey) || null),
+		currentTime: clip.start
 	});
 	try {
 		ytPlayer.mute();
@@ -34441,7 +34479,9 @@ function createHiddenYouTubePlayer() {
 								status: "playing",
 								isPlaying: true,
 								source: "youtube",
-								activeHemistich: currentState.activeHemistich ?? 1
+								activeHemistich: currentState.activeHemistich ?? 1,
+								activeBaytNumber: currentState.activeBaytNumber ?? activeClip.baytSegments?.[0]?.baytNumber ?? activeClip.baytNumber ?? null,
+								currentTime: currentState.currentTime ?? activeClip.start
 							});
 						} else if (state === YT_BUFFERING && !activeClip.settled) {
 							setPlaybackState({
@@ -34449,7 +34489,9 @@ function createHiddenYouTubePlayer() {
 								status: "loading",
 								isPlaying: false,
 								source: "youtube",
-								activeHemistich: 1
+								activeHemistich: 1,
+								activeBaytNumber: activeClip.baytSegments?.[0]?.baytNumber ?? activeClip.baytNumber ?? null,
+								currentTime: activeClip.start
 							});
 						} else if (state === YT_ENDED) {
 							if (activeClip.repeat && ytPlayer) {
@@ -34545,13 +34587,54 @@ function useLessonAutoPlay() {
 	}, []);
 	return [enabled, setLessonAutoPlay];
 }
+function buildBaytSegmentsFromList(baytObjects) {
+	if (!Array.isArray(baytObjects) || baytObjects.length === 0) return [];
+	const segs = [];
+	for (const b of baytObjects) {
+		const bNum = typeof b === "number" ? b : (b?.number ?? b?.baytNumber);
+		const h1 = typeof b === "object" && b ? b.hemistich1 : void 0;
+		const aStart = typeof b === "object" && b ? b.audioStart : void 0;
+		const aEnd = typeof b === "object" && b ? b.audioEnd : void 0;
+		const r = resolveBaytTimestamp(bNum, h1, aStart, aEnd);
+		if (r && typeof r.start === "number" && typeof r.end === "number" && r.end > r.start) {
+			const resolvedNum = typeof bNum === "number" ? bNum : resolveCanonicalBaytKey(bNum, h1);
+			segs.push({
+				baytNumber: resolvedNum,
+				start: r.start,
+				end: r.end
+			});
+		}
+	}
+	segs.sort((a, b) => a.start - b.start);
+	return segs;
+}
+function getQuestionBaytRange(question, fallbackLessonRange) {
+	if (question && question.type === "micro_learn" && Array.isArray(question.bayts) && question.bayts.length > 0) {
+		const baytSegments = buildBaytSegmentsFromList(question.bayts);
+		if (baytSegments.length > 0) {
+			const nums = baytSegments.map((s) => s.baytNumber).filter((n) => typeof n === "number");
+			const firstBayt = nums.length > 0 ? Math.min(...nums) : 1;
+			const lastBayt = nums.length > 0 ? Math.max(...nums) : firstBayt;
+			const start = baytSegments[0].start;
+			const end = Math.max(...baytSegments.map((s) => s.end));
+			const label = firstBayt === lastBayt ? `ബൈത്ത് ${firstBayt}` : `ബൈത്ത് ${firstBayt}–${lastBayt}`;
+			return { firstBayt, lastBayt, start, end, label, baytSegments };
+		}
+	}
+	return fallbackLessonRange || null;
+}
 function getLessonBaytRange(lesson) {
 	if (!lesson) return null;
+	const baytEntries = [];
 	let nums = [];
 	for (const q of (lesson.questions || [])) {
 		if (q && q.type === "micro_learn" && Array.isArray(q.bayts)) {
 			for (const b of q.bayts) {
-				if (typeof b?.number === "number") nums.push(b.number);
+				const n = b?.number ?? b?.baytNumber;
+				if (typeof n === "number") {
+					nums.push(n);
+					baytEntries.push(b);
+				}
 			}
 		}
 	}
@@ -34577,32 +34660,48 @@ function getLessonBaytRange(lesson) {
 	if (nums.length === 0) return null;
 	const firstBayt = Math.min(...nums);
 	const lastBayt = Math.max(...nums);
-	const firstRange = resolveBaytTimestamp(firstBayt);
-	const lastRange = resolveBaytTimestamp(lastBayt);
-	if (!firstRange || !lastRange) return null;
-	const start = firstRange.start;
-	const end = Math.max(firstRange.end, lastRange.end);
+	let baytSegments = baytEntries.length > 0 ? buildBaytSegmentsFromList(baytEntries) : [];
+	if (baytSegments.length === 0) {
+		const seqNums = [];
+		for (let n = firstBayt; n <= lastBayt; n++) seqNums.push(n);
+		baytSegments = buildBaytSegmentsFromList(seqNums);
+	}
+	if (baytSegments.length === 0) return null;
+	const start = baytSegments[0].start;
+	const end = Math.max(...baytSegments.map((s) => s.end));
 	const label = firstBayt === lastBayt ? `ബൈത്ത് ${firstBayt}` : `ബൈത്ത് ${firstBayt}–${lastBayt}`;
-	return { firstBayt, lastBayt, start, end, label };
+	return { firstBayt, lastBayt, start, end, label, baytSegments };
 }
 function playBaytRangeRecitation(options) {
-	const { id, firstBayt, start, end, slow = false, repeat = false } = options;
-	clearMonitorInterval();
+	const { id, firstBayt, lastBayt, start, end, baytSegments, slow = false, repeat = false, forceStart = false } = options;
 	if (currentState.status !== "idle" && currentState.activeId === id) {
+		if (forceStart) return;
 		stopAllAudio();
 		return;
 	}
-	if (typeof start !== "number" || typeof end !== "number" || end <= start) return;
+	let resolvedSegments = Array.isArray(baytSegments) && baytSegments.length > 0 ? baytSegments : [];
+	if (resolvedSegments.length === 0 && typeof firstBayt === "number") {
+		const endNum = typeof lastBayt === "number" && lastBayt >= firstBayt ? lastBayt : firstBayt;
+		const seqNums = [];
+		for (let n = firstBayt; n <= endNum; n++) seqNums.push(n);
+		resolvedSegments = buildBaytSegmentsFromList(seqNums);
+	}
+	const clipStart = typeof start === "number" ? start : resolvedSegments[0]?.start;
+	const clipEnd = typeof end === "number" ? end : (resolvedSegments.length > 0 ? Math.max(...resolvedSegments.map((s) => s.end)) : void 0);
+	if (typeof clipStart !== "number" || typeof clipEnd !== "number" || clipEnd <= clipStart) return;
+	clearMonitorInterval();
 	cleanupExampleAudio();
 	activeClip = null;
 	pendingClip = null;
 	clipSessionCounter += 1;
 	const clip = {
 		id,
-		baytKey: String(firstBayt || 1),
+		baytKey: String(firstBayt || resolvedSegments[0]?.baytNumber || 1),
+		baytNumber: resolvedSegments[0]?.baytNumber ?? (typeof firstBayt === "number" ? firstBayt : null),
+		baytSegments: resolvedSegments,
 		sessionId: clipSessionCounter,
-		start,
-		end,
+		start: clipStart,
+		end: clipEnd,
 		slow,
 		repeat,
 		settled: false,
@@ -34617,21 +34716,25 @@ function playBaytRangeRecitation(options) {
 			status: "loading",
 			isPlaying: false,
 			source: "youtube",
-			activeHemistich: 1
+			activeHemistich: 1,
+			activeBaytNumber: clip.baytNumber,
+			currentTime: clip.start
 		});
 		initYouTubeReciter();
 	}
 }
 function playBaytRecitation(options) {
-	const { id, baytNumber, hemistich1, audioStart, audioEnd, slow = false, repeat = false } = options;
-	clearMonitorInterval();
+	const { id, baytNumber, hemistich1, audioStart, audioEnd, slow = false, repeat = false, forceStart = false } = options;
 	if (currentState.status !== "idle" && currentState.activeId === id) {
+		if (forceStart) return;
 		stopAllAudio();
 		return;
 	}
 	const range = resolveBaytTimestamp(baytNumber, hemistich1, audioStart, audioEnd);
 	if (!range) return;
 	const baytKey = resolveCanonicalBaytKey(baytNumber, hemistich1);
+	const resolvedNum = typeof baytNumber === "number" ? baytNumber : (Number(baytKey) || null);
+	clearMonitorInterval();
 	cleanupExampleAudio();
 	activeClip = null;
 	pendingClip = null;
@@ -34639,6 +34742,8 @@ function playBaytRecitation(options) {
 	const clip = {
 		id,
 		baytKey,
+		baytNumber: resolvedNum,
+		baytSegments: resolvedNum !== null ? [{ baytNumber: resolvedNum, start: range.start, end: range.end }] : [],
 		sessionId: clipSessionCounter,
 		start: range.start,
 		end: range.end,
@@ -34656,7 +34761,9 @@ function playBaytRecitation(options) {
 			status: "loading",
 			isPlaying: false,
 			source: "youtube",
-			activeHemistich: 1
+			activeHemistich: 1,
+			activeBaytNumber: resolvedNum,
+			currentTime: range.start
 		});
 		initYouTubeReciter();
 	}
@@ -40366,18 +40473,65 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 	const [halLinkPick, setHalLinkPick] = (0, import_react.useState)({ halId: null, sahibId: null, rabitId: null });
 	const currentItem = queue[currentIndex];
 	const currentQuestion = currentItem?.question;
+	const isFirstCardMountRef = (0, import_react.useRef)(true);
+	(0, import_react.useEffect)(() => {
+		if (!soundEnabled) stopAllAudio();
+	}, [soundEnabled]);
+	(0, import_react.useEffect)(() => {
+		if (!soundEnabled || !currentQuestion || completed) return;
+		if (currentQuestion.type !== "micro_learn") return;
+		const range = getQuestionBaytRange(currentQuestion, lessonBaytRange);
+		if (!range) return;
+		if (getAudioPlaybackState().activeId === lessonReciteId && getAudioPlaybackState().status !== "idle") return;
+		const timer = setTimeout(() => {
+			playBaytRangeRecitation({
+				id: lessonReciteId,
+				firstBayt: range.firstBayt,
+				lastBayt: range.lastBayt,
+				start: range.start,
+				end: range.end,
+				baytSegments: range.baytSegments,
+				forceStart: true
+			});
+		}, 180);
+		return () => clearTimeout(timer);
+	}, [currentItem?.instanceKey, soundEnabled, completed]);
 	(0, import_react.useEffect)(() => {
 		if (!autoPlayAudio || !soundEnabled || !currentQuestion || completed) return;
-		let primaryAr = "";
 		if (currentQuestion.type === "micro_learn") {
-			if (Array.isArray(currentQuestion.bayts) && currentQuestion.bayts.length > 0) {
-				primaryAr = `${currentQuestion.bayts[0].hemistich1 || ""}، ${currentQuestion.bayts[0].hemistich2 || ""}`;
-			} else if (Array.isArray(currentQuestion.examples) && currentQuestion.examples.length > 0) {
-				primaryAr = currentQuestion.examples[0].arabic || "";
-			}
-		} else {
-			primaryAr = currentQuestion.sentenceAr || currentQuestion.phraseAr || currentQuestion.statementAr || currentQuestion.verbAr || currentQuestion.baseWordAr || currentQuestion.activeSentenceAr || currentQuestion.promptAr || currentQuestion.verbOrSentenceAr || currentQuestion.baseSentenceAr || currentQuestion.indefiniteAr || currentQuestion.fullSentenceAr || "";
+			const range = getQuestionBaytRange(currentQuestion, lessonBaytRange);
+			if (!range) return;
+			if (getAudioPlaybackState().activeId === lessonReciteId && getAudioPlaybackState().status !== "idle") return;
+			const timer = setTimeout(() => {
+				playBaytRangeRecitation({
+					id: lessonReciteId,
+					firstBayt: range.firstBayt,
+					lastBayt: range.lastBayt,
+					start: range.start,
+					end: range.end,
+					baytSegments: range.baytSegments,
+					forceStart: true
+				});
+			}, 180);
+			return () => clearTimeout(timer);
 		}
+		if (currentQuestion.type === "audio_bayt_quiz") {
+			const correctH1 = currentQuestion.options?.find((o) => o.isCorrect)?.hemistich1;
+			const quizReciteId = `audio-bayt-quiz-${currentQuestion.id}`;
+			if (getAudioPlaybackState().activeId === quizReciteId && getAudioPlaybackState().status !== "idle") return;
+			const timer = setTimeout(() => {
+				playBaytRecitation({
+					id: quizReciteId,
+					baytNumber: currentQuestion.baytNumber,
+					hemistich1: correctH1,
+					audioStart: currentQuestion.audioStart,
+					audioEnd: currentQuestion.audioEnd,
+					forceStart: true
+				});
+			}, 220);
+			return () => clearTimeout(timer);
+		}
+		const primaryAr = currentQuestion.sentenceAr || currentQuestion.phraseAr || currentQuestion.statementAr || currentQuestion.verbAr || currentQuestion.baseWordAr || currentQuestion.activeSentenceAr || currentQuestion.promptAr || currentQuestion.verbOrSentenceAr || currentQuestion.baseSentenceAr || currentQuestion.indefiniteAr || currentQuestion.fullSentenceAr || "";
 		const cleanTarget = cleanArabicExampleForSpeech(primaryAr);
 		if (!cleanTarget) return;
 		const timer = setTimeout(() => {
@@ -40386,7 +40540,9 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 		return () => clearTimeout(timer);
 	}, [autoPlayAudio, soundEnabled, currentItem?.instanceKey, completed]);
 	(0, import_react.useEffect)(() => {
-		stopAllAudio();
+		const preserveGestureRecitation = isFirstCardMountRef.current && currentQuestion?.type === "micro_learn" && getAudioPlaybackState().activeId === lessonReciteId && getAudioPlaybackState().status !== "idle";
+		isFirstCardMountRef.current = false;
+		if (!preserveGestureRecitation) stopAllAudio();
 		setStatus("idle");
 		setFeedbackTitle("");
 		setFeedbackBody("");
@@ -41426,7 +41582,36 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							type: "button",
-							onClick: () => setAutoPlayAudio(!autoPlayAudio),
+							onClick: () => {
+								const nextAuto = !autoPlayAudio;
+								setAutoPlayAudio(nextAuto);
+								if (!nextAuto) {
+									stopAllAudio();
+								} else if (soundEnabled && currentQuestion && !completed) {
+									if (currentQuestion.type === "micro_learn") {
+										const range = getQuestionBaytRange(currentQuestion, lessonBaytRange);
+										if (range) playBaytRangeRecitation({
+											id: lessonReciteId,
+											firstBayt: range.firstBayt,
+											lastBayt: range.lastBayt,
+											start: range.start,
+											end: range.end,
+											baytSegments: range.baytSegments,
+											forceStart: true
+										});
+									} else if (currentQuestion.type === "audio_bayt_quiz") {
+										const correctH1 = currentQuestion.options?.find((o) => o.isCorrect)?.hemistich1;
+										playBaytRecitation({
+											id: `audio-bayt-quiz-${currentQuestion.id}`,
+											baytNumber: currentQuestion.baytNumber,
+											hemistich1: correctH1,
+											audioStart: currentQuestion.audioStart,
+											audioEnd: currentQuestion.audioEnd,
+											forceStart: true
+										});
+									}
+								}
+							},
 							title: "ഓരോ കാർഡിലും അറബി ഓട്ടോ-പ്ലേ ചെയ്യുക",
 							"aria-pressed": autoPlayAudio,
 							className: `alfiyyah-autoplay-pill ${autoPlayAudio ? "is-active" : ""}`,
@@ -41458,8 +41643,10 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 								onClick: () => playBaytRangeRecitation({
 									id: lessonReciteId,
 									firstBayt: lessonBaytRange.firstBayt,
+									lastBayt: lessonBaytRange.lastBayt,
 									start: lessonBaytRange.start,
-									end: lessonBaytRange.end
+									end: lessonBaytRange.end,
+									baytSegments: lessonBaytRange.baytSegments
 								}),
 								className: `alfiyyah-recite-btn ${isLessonReciting ? "is-playing" : ""}`,
 								children: [
@@ -41510,7 +41697,7 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 								})] })
 							]
 						}),
-						currentQuestion.type === "micro_learn" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MicroLearnView, { question: currentQuestion }),
+						currentQuestion.type === "micro_learn" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MicroLearnView, { question: currentQuestion, lessonReciteId }),
 						currentQuestion.type === "word_bank" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WordBankView, {
 							question: currentQuestion,
 							pool: wordBankPool,
@@ -42159,7 +42346,7 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 		]
 	});
 };
-var MicroLearnView = ({ question }) => {
+var MicroLearnView = ({ question, lessonReciteId }) => {
 	const audioState = useAudioPlaybackState();
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "space-y-5",
@@ -42169,18 +42356,29 @@ var MicroLearnView = ({ question }) => {
 				children: question.titleMl
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "rounded-3xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-5",
+				className: "rounded-3xl border border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3.5",
 				children: question.bayts.map((b, idx) => {
 					const bNum = b.number ?? b.baytNumber;
 					const playbackId = `micro-${question.id}-bayt-${bNum ?? idx}`;
-					const activeHalf = audioState.isPlaying && audioState.activeId === playbackId ? audioState.activeHemistich : null;
+					const isSingleActive = audioState.activeId === playbackId && audioState.status !== "idle";
+					const isRangeRecitingThis = audioState.source === "youtube" && audioState.status !== "idle" && audioState.activeBaytNumber != null && bNum != null && Number(audioState.activeBaytNumber) === Number(bNum) && (!lessonReciteId || audioState.activeId === lessonReciteId);
+					const isBaytPlaying = (isSingleActive || isRangeRecitingThis) && audioState.isPlaying;
+					const isBaytLoading = (isSingleActive || isRangeRecitingThis) && audioState.status === "loading";
+					const activeHalf = isBaytPlaying ? audioState.activeHemistich : null;
 					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: `${idx > 0 ? "pt-5 border-t border-slate-100 dark:border-slate-800" : ""}`,
+						"data-bayt-number": bNum ?? idx,
+						className: `rounded-2xl border p-4 transition-all duration-200 ${isBaytPlaying ? "border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/35 shadow-sm" : isBaytLoading ? "border-emerald-400/80 ring-1 ring-emerald-400/30 bg-emerald-50/25 dark:bg-emerald-950/20" : "border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30"}`,
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex flex-wrap items-center justify-between gap-2 mb-3",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums",
-								children: bNum ? `ബൈത്ത് ${bNum}` : `വരി ${idx + 1}`
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "inline-flex items-center gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: `text-xs font-bold tabular-nums ${isBaytPlaying ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500 dark:text-slate-400"}`,
+									children: bNum ? `ബൈത്ത് ${bNum}` : `വരി ${idx + 1}`
+								}), isRangeRecitingThis && audioState.isPlaying && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100/90 dark:bg-emerald-900/60 px-2 py-0.5 rounded-lg",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SoundWaveBars, { className: "text-emerald-600 dark:text-emerald-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "പാരായണം..." })]
+								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BaytAudioControls, {
 								playbackId,
 								baytNumber: bNum,
@@ -42194,10 +42392,10 @@ var MicroLearnView = ({ question }) => {
 							dir: "rtl",
 							className: "font-arabic text-2xl sm:text-[28px] font-bold text-slate-900 dark:text-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-6 text-center",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: `rounded-xl px-2 py-1 transition-colors ${activeHalf === 1 ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60" : ""}`,
+								className: `rounded-xl px-2 py-1 transition-colors ${activeHalf === 1 ? "text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/70" : ""}`,
 								children: b.hemistich1
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: `rounded-xl px-2 py-1 transition-colors ${activeHalf === 2 ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60" : ""}`,
+								className: `rounded-xl px-2 py-1 transition-colors ${activeHalf === 2 ? "text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/70" : ""}`,
 								children: b.hemistich2
 							})]
 						})]
@@ -43625,6 +43823,25 @@ function App() {
 		setResetModalOpen(false);
 		setActiveTab("learn");
 	};
+	const openLesson = (lesson) => {
+		if (!lesson) return;
+		const firstQ = Array.isArray(lesson.questions) ? lesson.questions[0] : null;
+		if (progress.soundEnabled && firstQ && firstQ.type === "micro_learn") {
+			const range = getQuestionBaytRange(firstQ, getLessonBaytRange(lesson));
+			if (range) {
+				playBaytRangeRecitation({
+					id: `lesson-recite-${lesson.id}`,
+					firstBayt: range.firstBayt,
+					lastBayt: range.lastBayt,
+					start: range.start,
+					end: range.end,
+					baytSegments: range.baytSegments,
+					forceStart: true
+				});
+			}
+		}
+		setActiveLesson(lesson);
+	};
 	const nextRecommendedLesson = (0, import_react.useMemo)(() => {
 		for (const l of ALL_LESSONS) if (!progress.completedLessons.includes(l.id)) return l;
 		return ALL_LESSONS[0];
@@ -43736,7 +43953,7 @@ function App() {
 									completedLessons: progress.completedLessons,
 									lessonBestAccuracy: progress.lessonBestAccuracy,
 									unlockAllMode: progress.unlockAllMode,
-									onStartLesson: (lesson) => setActiveLesson(lesson),
+									onStartLesson: (lesson) => openLesson(lesson),
 									onOpenSummary: (unit, pendingLesson) => setSummaryModalState({
 										unit,
 										pendingLesson
@@ -43843,7 +44060,7 @@ function App() {
 									}),
 									nextRecommendedLesson && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 										type: "button",
-										onClick: () => setActiveLesson(nextRecommendedLesson),
+										onClick: () => openLesson(nextRecommendedLesson),
 										className: "w-full min-h-[46px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold border-b-4 border-emerald-800 active:border-b-0 active:translate-y-0.5 flex items-center justify-center gap-2 transition-all cursor-pointer",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "h-4 w-4 fill-current" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "അടുത്ത പാഠം തുടങ്ങാം" })]
 									})
@@ -43943,7 +44160,7 @@ function App() {
 				},
 				onStartPendingLesson: (lesson) => {
 					stopAllAudio();
-					setActiveLesson(lesson);
+					openLesson(lesson);
 				}
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CheatSheetModal, {

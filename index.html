@@ -35497,7 +35497,7 @@ var NODE_OFFSETS = [
 	32,
 	0
 ];
-var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onStartLesson, onOpenSummary, onOpenUpcomingPreview }) => {
+var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, hifzQuizEnabled = true, onToggleHifzQuiz, onStartLesson, onOpenSummary, onOpenUpcomingPreview }) => {
 	const [selectedLessonId, setSelectedLessonId] = (0, import_react.useState)(null);
 	const isLessonUnlocked = (lesson) => {
 		if (unlockAllMode) return true;
@@ -35625,7 +35625,39 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, onSta
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "space-y-10 pb-8",
-		children: [UNITS.map((unit) => {
+		children: [onToggleHifzQuiz && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-center justify-between gap-4",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "min-w-0 flex-1 space-y-0.5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-center gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-sm sm:text-base font-extrabold text-slate-900 dark:text-white",
+							children: "🧠 ഹിഫ്സ് ചോദ്യങ്ങൾ"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: `text-[11px] font-bold px-2 py-0.5 rounded-lg ${hifzQuizEnabled ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300" : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"}`,
+							children: hifzQuizEnabled ? "ON · ഹിഫ്സ് + نَحْو" : "OFF · نَحْو മാത്രം"
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs text-slate-600 dark:text-slate-400 leading-relaxed",
+						children: hifzQuizEnabled ? "ബൈത്ത് മനഃപാഠം പരിശോധിക്കുന്ന ചോദ്യങ്ങൾ ഉൾപ്പെടുത്തുക" : "ബൈത്ത് മനഃപാഠ ചോദ്യങ്ങൾ ഒഴിവാക്കി نَحْو നിയമങ്ങളും أَمْثِلَة വിശകലനവും മാത്രം നൽകുന്നു (എല്ലാ ബൈത്തുകളും 'ബൈത്ത് & ഹിഫ്സ്' ടാബിൽ ലഭ്യമാണ്)."
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					role: "switch",
+					"aria-checked": hifzQuizEnabled,
+					"aria-label": "ഹിഫ്സ് ചോദ്യങ്ങൾ മാറ്റുക",
+					onClick: onToggleHifzQuiz,
+					className: `relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30 ${hifzQuizEnabled ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"}`,
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						"aria-hidden": "true",
+						className: `pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transform transition-transform ${hifzQuizEnabled ? "translate-x-5" : "translate-x-0.5"}`
+					})
+				})]
+			})
+		}), UNITS.map((unit) => {
 			const styles = getUnitHeaderStyles(unit.accentColor);
 			const unitCompletedCount = unit.lessons.filter((l) => completedLessons.includes(l.id)).length;
 			return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
@@ -40394,6 +40426,438 @@ function shuffleOptions(arr) {
 	}
 	return copy;
 }
+var HIFZ_QUIZ_STORAGE_KEY = "alfiyyah_hifz_quiz_enabled";
+function loadHifzQuizEnabled() {
+	try {
+		if (typeof window === "undefined" || !window.localStorage) return true;
+		const raw = window.localStorage.getItem(HIFZ_QUIZ_STORAGE_KEY);
+		if (raw === null || raw === void 0) return true;
+		return raw !== "false" && raw !== "0";
+	} catch {
+		return true;
+	}
+}
+function saveHifzQuizEnabled(enabled) {
+	try {
+		if (typeof window !== "undefined" && window.localStorage) {
+			window.localStorage.setItem(HIFZ_QUIZ_STORAGE_KEY, String(Boolean(enabled)));
+		}
+	} catch {}
+}
+function isMemorizationQuestion(q) {
+	if (!q || typeof q !== "object") return false;
+	if (q.type === "word_bank" || q.type === "bayt_word_bank" || q.type === "audio_bayt_quiz") return true;
+	if (q.type === "fill_blank") {
+		const p = typeof q.promptMl === "string" ? q.promptMl : "";
+		if (q.secondHemistich) return true;
+		if (/ബൈത്ത്|വരി/.test(p)) return true;
+		if (typeof q.sentenceBefore === "string" && q.sentenceBefore.includes("—") && /പൂരിപ്പിക്കുക|മുഴുമിപ്പിക്കുക/.test(p)) return true;
+	}
+	return false;
+}
+function normalizeArKey(str) {
+	return String(str || "")
+		.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+		.replace(/[«»"'()\[\].,،؛:!؟\-–—]/g, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+function stripLeakedArabicFromText(text, forbiddenAr) {
+	let out = String(text || "").trim();
+	if (!out) return "";
+	const rawForb = String(forbiddenAr || "").trim();
+	if (rawForb) {
+		out = out.split(rawForb).join("");
+		const forbNormSet = new Set(
+			rawForb
+				.replace(/[«»"'()\[\].,،؛:!؟\-–—/]/g, " ")
+				.split(/\s+/)
+				.map((w) => normalizeArKey(w))
+				.filter((w) => w.length >= 2)
+		);
+		if (forbNormSet.size > 0) {
+			out = out.replace(/[\u0600-\u06FF\u064B-\u065F\u0670]+/g, (word) => {
+				const norm = normalizeArKey(word);
+				return forbNormSet.has(norm) ? "" : word;
+			});
+		}
+	}
+	return out
+		.replace(/[«»"']\s*[«»"']/g, "")
+		.replace(/\(\s*[-–—,:;•·]*\s*\)/g, "")
+		.replace(/,\s*,+/g, ",")
+		.replace(/:\s*,/g, ":")
+		.replace(/^\s*[-–—,:;•·]+\s*/, "")
+		.replace(/\s*[-–—,:;•·]+\s*$/, "")
+		.replace(/\s{2,}/g, " ")
+		.trim();
+}
+function cleanShortTopicTitle(titleMl) {
+	return String(titleMl || "")
+		.replace(/\s*[—–-]\s*ബൈത്ത്\s*\d+(?:\s*[–-]\s*\d+)?\s*$/g, "")
+		.replace(/^ബൈത്ത്\s*\d+(?:\s*[–-]\s*\d+)?\s*[:•·-]\s*/g, "")
+		.trim();
+}
+function collectExamplesFromUnit(unit) {
+	const topics = [];
+	const allExamples = [];
+	const seenAr = new Set();
+	if (!unit) return { topics, allExamples };
+	const lessons = Array.isArray(unit.lessons) ? unit.lessons : [];
+	for (let i = 0; i < lessons.length; i++) {
+		const l = lessons[i];
+		if (!l || !Array.isArray(l.questions)) continue;
+		for (let j = 0; j < l.questions.length; j++) {
+			const q = l.questions[j];
+			if (!q || q.type !== "micro_learn") continue;
+			const topicTitle = cleanShortTopicTitle(q.titleMl || l.titleMl || unit.titleMl || "");
+			const topicRuleMl = (q.ruleMl || q.explanationMl || q.meaningMl || "").trim();
+			const topicExamples = [];
+			const rawEx = Array.isArray(q.examples) ? q.examples : [];
+			for (let k = 0; k < rawEx.length; k++) {
+				const ex = rawEx[k];
+				const ar = String(ex?.arabic || ex?.ar || "").trim();
+				const ml = String(ex?.meaningMl || ex?.malayalam || ex?.ml || "").trim();
+				if (!ar) continue;
+				const key = normalizeArKey(ar);
+				if (!key || seenAr.has(key)) continue;
+				seenAr.add(key);
+				const entry = {
+					ar,
+					key,
+					ml,
+					lessonId: l.id,
+					topicIdx: topics.length,
+					topicTitle,
+					ruleMl: topicRuleMl,
+					unitTitleAr: unit.titleAr || ""
+				};
+				topicExamples.push(entry);
+				allExamples.push(entry);
+			}
+			topics.push({
+				lessonId: l.id,
+				titleMl: topicTitle,
+				titleAr: l.titleAr || unit.titleAr || "",
+				ruleMl: topicRuleMl,
+				examples: topicExamples
+			});
+		}
+	}
+	if (Array.isArray(unit.summaryPoints)) {
+		for (let i = 0; i < unit.summaryPoints.length; i++) {
+			const sp = unit.summaryPoints[i];
+			if (!sp) continue;
+			const topicTitle = cleanShortTopicTitle(sp.headingMl || unit.titleMl || "");
+			const topicRuleMl = String(sp.explanationMl || "").trim();
+			const topicExamples = [];
+			const rawEx = Array.isArray(sp.examples) ? sp.examples : [];
+			for (let k = 0; k < rawEx.length; k++) {
+				const ex = rawEx[k];
+				const ar = String(ex?.ar || ex?.arabic || "").trim();
+				const ml = String(ex?.ml || ex?.meaningMl || "").trim();
+				if (!ar) continue;
+				const key = normalizeArKey(ar);
+				if (!key || seenAr.has(key)) continue;
+				seenAr.add(key);
+				const entry = {
+					ar,
+					key,
+					ml,
+					lessonId: "",
+					topicIdx: topics.length,
+					topicTitle,
+					ruleMl: topicRuleMl,
+					unitTitleAr: sp.headingAr || unit.titleAr || ""
+				};
+				topicExamples.push(entry);
+				allExamples.push(entry);
+			}
+			if (topicExamples.length > 0) {
+				topics.push({
+					lessonId: "",
+					titleMl: topicTitle,
+					titleAr: sp.headingAr || unit.titleAr || "",
+					ruleMl: topicRuleMl,
+					examples: topicExamples
+				});
+			}
+		}
+	}
+	return { topics, allExamples };
+}
+function prepareLessonForMode(lesson, hifzQuizEnabled) {
+	if (!lesson || hifzQuizEnabled || !Array.isArray(lesson.questions) || lesson.id === "custom-mistakes-review") {
+		return lesson;
+	}
+	const hasAnyMem = lesson.questions.some(isMemorizationQuestion);
+	if (!hasAnyMem) return lesson;
+	const unitIdx = UNITS.findIndex((u) => Array.isArray(u.lessons) && u.lessons.some((l) => l.id === lesson.id));
+	const unit = unitIdx >= 0 ? UNITS[unitIdx] : null;
+	if (!unit) return lesson;
+	const { topics, allExamples } = collectExamplesFromUnit(unit);
+	const neighborExamples = [];
+	const seenNeighbor = new Set(allExamples.map((e) => e.key));
+	for (const delta of [-1, 1, -2, 2, -3, 3]) {
+		const nUnit = UNITS[unitIdx + delta];
+		if (!nUnit) continue;
+		const nData = collectExamplesFromUnit(nUnit);
+		for (const ex of nData.allExamples) {
+			if (!seenNeighbor.has(ex.key)) {
+				seenNeighbor.add(ex.key);
+				neighborExamples.push(ex);
+			}
+		}
+		if (neighborExamples.length >= 24) break;
+	}
+	const lessonExamples = allExamples.filter((e) => e.lessonId === lesson.id);
+	const otherUnitExamples = allExamples.filter((e) => e.lessonId !== lesson.id);
+	const prioritizedExamples = [...lessonExamples, ...otherUnitExamples];
+	const existingQIds = new Set(lesson.questions.map((q) => q.id));
+	const siblingGrammarPool = [];
+	for (const l of unit.lessons) {
+		if (!l || l.id === lesson.id || !Array.isArray(l.questions)) continue;
+		for (const q of l.questions) {
+			if (!q || q.type === "micro_learn" || isMemorizationQuestion(q) || existingQIds.has(q.id)) continue;
+			siblingGrammarPool.push(q);
+		}
+	}
+	const usedExKeys = new Set();
+	const usedSiblingIds = new Set();
+	let usedBucketSort = false;
+	const pickDistractorExamples = (target, count) => {
+		const picked = [];
+		const usedK = new Set([target.key]);
+		const usedMl = new Set([target.ml]);
+		const pools = [
+			otherUnitExamples.filter((e) => e.topicIdx !== target.topicIdx),
+			allExamples.filter((e) => e.key !== target.key),
+			neighborExamples
+		];
+		for (const pool of pools) {
+			for (const cand of pool) {
+				if (picked.length >= count) break;
+				if (usedK.has(cand.key)) continue;
+				if (cand.ml && usedMl.has(cand.ml)) continue;
+				usedK.add(cand.key);
+				if (cand.ml) usedMl.add(cand.ml);
+				picked.push(cand);
+			}
+		}
+		return picked;
+	};
+	const buildExampleMatchMcq = (slotIdx) => {
+		let target = null;
+		let cleanedMeaning = "";
+		for (const cand of prioritizedExamples) {
+			if (usedExKeys.has(cand.key)) continue;
+			const clean = stripLeakedArabicFromText(cand.ml, cand.ar);
+			if (clean.length >= 8) {
+				target = cand;
+				cleanedMeaning = clean;
+				break;
+			}
+		}
+		if (!target) {
+			for (const cand of prioritizedExamples) {
+				if (usedExKeys.has(cand.key)) continue;
+				const cleanRule = stripLeakedArabicFromText(cand.ruleMl || cand.topicTitle, cand.ar);
+				if (cleanRule.length >= 8) {
+					target = cand;
+					cleanedMeaning = cleanRule;
+					break;
+				}
+			}
+		}
+		if (!target) return null;
+		const distractors = pickDistractorExamples(target, 3);
+		if (distractors.length < 3) return null;
+		usedExKeys.add(target.key);
+		const qId = `${lesson.id}-gex-${slotIdx}`;
+		const opts = [
+			{
+				id: `${qId}-o1`,
+				arabic: target.ar,
+				meaningMl: target.ml || target.topicTitle,
+				isCorrect: true,
+				reasonMl: `ശരിയാണ്! ${target.ml || ""}${target.ruleMl ? ` — ${target.ruleMl}` : ""}`.trim()
+			},
+			...distractors.map((d, idx) => ({
+				id: `${qId}-o${idx + 2}`,
+				arabic: d.ar,
+				meaningMl: d.ml || d.topicTitle,
+				isCorrect: false,
+				reasonMl: d.ml ? `ഇതിന്റെ അർത്ഥം/നിയമം: ${d.ml}` : `ഇത് മറ്റൊരു نَحْو ഉദാഹരണമാണ് (${d.topicTitle}).`
+			}))
+		];
+		return {
+			id: qId,
+			type: "example_detective",
+			ruleLabelAr: target.unitTitleAr || unit.titleAr || "تَطْبِيقُ الْقَاعِدَةِ النَّحْوِيَّةِ",
+			promptMl: `«${cleanedMeaning}» എന്ന نَحْو ആശയം / പ്രയോഗം കൃത്യമായി വ്യക്തമാക്കുന്ന عَرَبِيّ ഉദാഹരണം (مِثَال) ഏതാണ്?`,
+			options: opts,
+			explanationMl: `${target.ar}: ${target.ml || target.topicTitle}.${target.ruleMl ? ` ${target.ruleMl}` : ""}`
+		};
+	};
+	const buildRuleAnalysisMcq = (slotIdx) => {
+		let target = null;
+		let correctAnalysis = "";
+		for (const cand of prioritizedExamples) {
+			if (usedExKeys.has(cand.key)) continue;
+			const cleanMl = stripLeakedArabicFromText(cand.ml, cand.ar);
+			if (cleanMl.length >= 8) {
+				target = cand;
+				correctAnalysis = cleanMl;
+				break;
+			}
+		}
+		if (!target) return null;
+		const distractorTexts = [];
+		const seenText = new Set([correctAnalysis]);
+		const pools = [
+			otherUnitExamples,
+			allExamples,
+			neighborExamples
+		];
+		for (const pool of pools) {
+			for (const cand of pool) {
+				if (distractorTexts.length >= 3) break;
+				if (cand.key === target.key) continue;
+				const cleanOpt = stripLeakedArabicFromText(cand.ml, cand.ar);
+				if (cleanOpt.length < 8 || seenText.has(cleanOpt)) continue;
+				seenText.add(cleanOpt);
+				distractorTexts.push({ text: cleanOpt, ar: cand.ar });
+			}
+		}
+		if (distractorTexts.length < 3) return null;
+		usedExKeys.add(target.key);
+		const qId = `${lesson.id}-grule-${slotIdx}`;
+		const opts = [
+			{
+				id: `${qId}-o1`,
+				textMl: correctAnalysis,
+				isCorrect: true,
+				reasonMl: `ശരിയാണ്! «${target.ar}» എന്ന പ്രയോഗത്തിന്റെ കൃത്യമായ വിശകലനമാണിത്.${target.ruleMl ? ` (${target.ruleMl})` : ""}`
+			},
+			...distractorTexts.map((d, idx) => ({
+				id: `${qId}-o${idx + 2}`,
+				textMl: d.text,
+				isCorrect: false,
+				reasonMl: `ഇത് «${d.ar}» പോലുള്ള മറ്റൊരു ഉദാഹരണത്തിന്റെ വിശകലനമാണ്.`
+			}))
+		];
+		return {
+			id: qId,
+			type: "example_detective",
+			ruleLabelAr: target.unitTitleAr || unit.titleAr || "تَحْلِيلُ الْمِثَالِ وَالْإِعْرَابُ",
+			sentenceAr: target.ar,
+			promptMl: "മുകളിലെ عَرَبِيّ ഉദാഹരണത്തിന്റെ (مِثَال) കൃത്യമായ نَحْو വിശകലനം / അർത്ഥം തിരഞ്ഞെടുക്കുക:",
+			options: opts,
+			explanationMl: `«${target.ar}» — ${target.ml || correctAnalysis}.${target.ruleMl ? ` ${target.ruleMl}` : ""}`
+		};
+	};
+	const buildUnitBucketSort = (slotIdx) => {
+		if (usedBucketSort) return null;
+		const validTopics = topics.filter((t) => Array.isArray(t.examples) && t.examples.length >= 2 && t.titleMl);
+		if (validTopics.length < 2) return null;
+		const primaryTopic = validTopics.find((t) => t.lessonId === lesson.id) || validTopics[0];
+		const secondaryTopic = validTopics.find((t) => t !== primaryTopic && t.titleMl !== primaryTopic.titleMl);
+		if (!primaryTopic || !secondaryTopic) return null;
+		const usedItemKeys = new Set();
+		const itemsA = [];
+		for (const ex of primaryTopic.examples) {
+			if (itemsA.length >= 3) break;
+			if (usedItemKeys.has(ex.key)) continue;
+			usedItemKeys.add(ex.key);
+			itemsA.push(ex);
+		}
+		const itemsB = [];
+		for (const ex of secondaryTopic.examples) {
+			if (itemsB.length >= 3) break;
+			if (usedItemKeys.has(ex.key)) continue;
+			usedItemKeys.add(ex.key);
+			itemsB.push(ex);
+		}
+		if (itemsA.length < 2 || itemsB.length < 2) return null;
+		usedBucketSort = true;
+		const qId = `${lesson.id}-gsort-${slotIdx}`;
+		return {
+			id: qId,
+			type: "bucket_sort",
+			promptMl: "താഴെ കൊടുത്ത عَرَبِيّ ഉദാഹരണങ്ങളെ (أَمْثِلَة) അവ ഉൾപ്പെടുന്ന ശരിയായ نَحْو നിയമവിഭാഗത്തിലേക്ക് തരംതിരിക്കുക:",
+			buckets: [
+				{
+					id: "cat-a",
+					labelAr: "الْقِسْمُ الأَوَّلُ",
+					labelMl: primaryTopic.titleMl
+				},
+				{
+					id: "cat-b",
+					labelAr: "الْقِسْمُ الثَّانِي",
+					labelMl: secondaryTopic.titleMl
+				}
+			],
+			items: [
+				...itemsA.map((ex, idx) => ({
+					id: `${qId}-a${idx}`,
+					arabic: ex.ar,
+					meaningMl: ex.ml || primaryTopic.titleMl,
+					bucketId: "cat-a"
+				})),
+				...itemsB.map((ex, idx) => ({
+					id: `${qId}-b${idx}`,
+					arabic: ex.ar,
+					meaningMl: ex.ml || secondaryTopic.titleMl,
+					bucketId: "cat-b"
+				}))
+			],
+			explanationMl: `${primaryTopic.titleMl}: ${primaryTopic.ruleMl || ""} | ${secondaryTopic.titleMl}: ${secondaryTopic.ruleMl || ""}`.trim()
+		};
+	};
+	const pickSiblingGrammarQuestion = (slotIdx) => {
+		for (const cand of siblingGrammarPool) {
+			if (usedSiblingIds.has(cand.id)) continue;
+			usedSiblingIds.add(cand.id);
+			return {
+				...cand,
+				id: `${lesson.id}-gsib-${slotIdx}-${cand.id}`
+			};
+		}
+		return null;
+	};
+	let replacedSlotCount = 0;
+	const nextQuestions = [];
+	for (let i = 0; i < lesson.questions.length; i++) {
+		const q = lesson.questions[i];
+		if (!isMemorizationQuestion(q)) {
+			nextQuestions.push(q);
+			continue;
+		}
+		const slotIdx = replacedSlotCount++;
+		let replacement = null;
+		if (slotIdx === 0) {
+			replacement = buildExampleMatchMcq(slotIdx) || buildRuleAnalysisMcq(slotIdx) || pickSiblingGrammarQuestion(slotIdx);
+		} else if (slotIdx === 1) {
+			replacement = buildRuleAnalysisMcq(slotIdx) || buildExampleMatchMcq(slotIdx) || pickSiblingGrammarQuestion(slotIdx);
+		} else if (slotIdx === 2) {
+			replacement = buildUnitBucketSort(slotIdx) || pickSiblingGrammarQuestion(slotIdx) || buildExampleMatchMcq(slotIdx) || buildRuleAnalysisMcq(slotIdx);
+		} else if (slotIdx === 3) {
+			replacement = pickSiblingGrammarQuestion(slotIdx) || buildExampleMatchMcq(slotIdx) || buildRuleAnalysisMcq(slotIdx);
+		} else {
+			replacement = (slotIdx % 2 === 0 ? buildExampleMatchMcq(slotIdx) : buildRuleAnalysisMcq(slotIdx))
+				|| pickSiblingGrammarQuestion(slotIdx)
+				|| buildRuleAnalysisMcq(slotIdx)
+				|| buildExampleMatchMcq(slotIdx);
+		}
+		if (replacement) {
+			nextQuestions.push(replacement);
+		}
+	}
+	return {
+		...lesson,
+		questions: nextQuestions
+	};
+}
 function shuffleQuestionChoices(q) {
 	if (!q || typeof q !== "object" || q.type === "micro_learn") return q;
 	const out = { ...q };
@@ -43825,7 +44289,14 @@ function App() {
 	const [upcomingPreview, setUpcomingPreview] = (0, import_react.useState)(null);
 	const [resetModalOpen, setResetModalOpen] = (0, import_react.useState)(false);
 	const [teacherToast, setTeacherToast] = (0, import_react.useState)(null);
-	
+	const [hifzQuizEnabled, setHifzQuizEnabled] = (0, import_react.useState)(() => loadHifzQuizEnabled());
+	const toggleHifzQuizEnabled = () => {
+		setHifzQuizEnabled((prev) => {
+			const next = !prev;
+			saveHifzQuizEnabled(next);
+			return next;
+		});
+	};
 	const titleTapTimesRef = (0, import_react.useRef)([]);
 	(0, import_react.useEffect)(() => {
 		if (!teacherToast) return;
@@ -43980,12 +44451,13 @@ function App() {
 	};
 	const openLesson = (lesson) => {
 		if (!lesson) return;
-		const firstQ = Array.isArray(lesson.questions) ? lesson.questions[0] : null;
+		const preparedLesson = prepareLessonForMode(lesson, hifzQuizEnabled);
+		const firstQ = Array.isArray(preparedLesson.questions) ? preparedLesson.questions[0] : null;
 		if (progress.soundEnabled && firstQ && firstQ.type === "micro_learn") {
-			const range = getQuestionBaytRange(firstQ, getLessonBaytRange(lesson));
+			const range = getQuestionBaytRange(firstQ, getLessonBaytRange(preparedLesson));
 			if (range) {
 				playBaytRangeRecitation({
-					id: `lesson-recite-${lesson.id}`,
+					id: `lesson-recite-${preparedLesson.id}`,
 					firstBayt: range.firstBayt,
 					lastBayt: range.lastBayt,
 					start: range.start,
@@ -43995,7 +44467,7 @@ function App() {
 				});
 			}
 		}
-		setActiveLesson(lesson);
+		setActiveLesson(preparedLesson);
 	};
 	const nextRecommendedLesson = (0, import_react.useMemo)(() => {
 		for (const l of ALL_LESSONS) if (!progress.completedLessons.includes(l.id)) return l;
@@ -44077,8 +44549,31 @@ function App() {
 								})
 							})]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "space-y-2 pt-4 border-t border-slate-200 dark:border-slate-800",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							className: "space-y-2.5 pt-4 border-t border-slate-200 dark:border-slate-800",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/60 px-3 py-2.5 flex items-center justify-between gap-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "min-w-0 flex-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-xs font-extrabold text-slate-800 dark:text-slate-100 leading-tight",
+										children: "🧠 ഹിഫ്സ് ചോദ്യങ്ങൾ"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[10px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5",
+										children: "ബൈത്ത് മനഃപാഠം പരിശോധിക്കുന്ന ചോദ്യങ്ങൾ ഉൾപ്പെടുത്തുക"
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									role: "switch",
+									"aria-checked": hifzQuizEnabled,
+									"aria-label": "ഹിഫ്സ് ചോദ്യങ്ങൾ മാറ്റുക",
+									onClick: toggleHifzQuizEnabled,
+									className: `relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border-2 border-transparent transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30 ${hifzQuizEnabled ? "bg-emerald-600" : "bg-slate-300 dark:bg-slate-700"}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										"aria-hidden": "true",
+										className: `pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transform transition-transform ${hifzQuizEnabled ? "translate-x-5" : "translate-x-0.5"}`
+									})
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
 								onClick: () => setCheatSheetModalOpen(true),
 								className: "w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-400 transition-colors flex items-center gap-2.5 cursor-pointer whitespace-nowrap",
@@ -44108,6 +44603,8 @@ function App() {
 									completedLessons: progress.completedLessons,
 									lessonBestAccuracy: progress.lessonBestAccuracy,
 									unlockAllMode: progress.unlockAllMode,
+									hifzQuizEnabled,
+									onToggleHifzQuiz: toggleHifzQuizEnabled,
 									onStartLesson: (lesson) => openLesson(lesson),
 									onOpenSummary: (unit, pendingLesson) => setSummaryModalState({
 										unit,

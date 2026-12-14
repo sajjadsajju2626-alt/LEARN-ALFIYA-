@@ -4530,6 +4530,157 @@
 }
 
 .alfiyyah-inline-ar { display: inline; unicode-bidi: isolate; font-family: var(--font-arabic, "Amiri", "Scheherazade New", "Noto Naskh Arabic", serif); font-weight: 600; padding-left: 0.25rem; padding-right: 0.25rem; font-size: 1.08em; line-height: 1.5; }
+
+/* Mobile-compact quiz viewport layout (fits prompt + all 4 options without vertical scrolling) */
+.alfiyyah-quiz-header-inner {
+  max-width: 48rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.5rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.alfiyyah-quiz-icon-btn {
+  min-height: 36px;
+  min-width: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+}
+.alfiyyah-quiz-main {
+  flex: 1 1 0%;
+  max-width: 48rem;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.625rem 0.75rem 5.5rem;
+}
+.alfiyyah-quiz-footer-inner {
+  max-width: 48rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.5rem 0.75rem;
+}
+.alfiyyah-quiz-check-btn {
+  width: 100%;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  min-height: 44px;
+  border-radius: 0.875rem;
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+.alfiyyah-quiz-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.alfiyyah-quiz-prompt {
+  font-size: 1rem;
+  line-height: 1.35;
+  margin-bottom: 0.25rem;
+}
+.alfiyyah-quiz-sentence {
+  padding: 0.75rem 0.875rem;
+  border-radius: 1rem;
+}
+.alfiyyah-quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.alfiyyah-quiz-options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.alfiyyah-option-card {
+  padding: 0.625rem 0.75rem;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+}
+.alfiyyah-option-speak {
+  min-height: 32px !important;
+  min-width: 32px !important;
+  padding: 0.25rem 0.375rem !important;
+  border-radius: 0.625rem !important;
+}
+@media (max-width: 639px) {
+  .alfiyyah-recite-bar {
+    padding: 6px 10px;
+    margin-bottom: 10px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .alfiyyah-recite-btn {
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 12px;
+    border-radius: 10px;
+    border-bottom-width: 2px;
+  }
+  .alfiyyah-recite-sub {
+    display: none;
+  }
+  .alfiyyah-autoplay-pill {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 640px) {
+  .alfiyyah-quiz-header-inner {
+    padding: 0 1rem;
+    height: 4rem;
+    gap: 0.75rem;
+  }
+  .alfiyyah-quiz-icon-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .alfiyyah-quiz-main {
+    padding: 1.25rem 1rem 9rem;
+  }
+  .alfiyyah-quiz-footer-inner {
+    padding: 0.875rem 1rem;
+  }
+  .alfiyyah-quiz-check-btn {
+    padding-top: 0.875rem;
+    padding-bottom: 0.875rem;
+    min-height: 50px;
+    border-radius: 1rem;
+    font-size: 1rem;
+  }
+  .alfiyyah-quiz-stack {
+    gap: 1.25rem;
+  }
+  .alfiyyah-quiz-prompt {
+    font-size: 1.125rem;
+    line-height: 1.375;
+    margin-bottom: 0.375rem;
+  }
+  .alfiyyah-quiz-sentence {
+    padding: 1.25rem 1.5rem;
+    border-radius: 1.5rem;
+  }
+  .alfiyyah-quiz-options {
+    gap: 0.75rem;
+  }
+  .alfiyyah-quiz-options-grid {
+    gap: 0.75rem;
+  }
+  .alfiyyah-option-card {
+    padding: 0.875rem 1rem;
+    gap: 0.75rem;
+    border-radius: 1rem;
+  }
+  .alfiyyah-option-speak {
+    min-height: 38px !important;
+    min-width: 38px !important;
+    padding: 0.375rem 0.5rem !important;
+  }
+}
 </style>
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-emerald-200 dark:selection:bg-emerald-900">
@@ -34002,36 +34153,96 @@ var BAYT_TIMESTAMPS = {
 		"baytNumber": 505
 	}
 ];var CUSTOM_TIMESTAMPS_STORAGE_KEY = "alfiyyah_custom_bayt_timestamps_v1";
+var CUSTOM_TIMESTAMPS_PRIMARY_ALIAS_KEY = "alfiyyah_custom_timestamps";
+var CUSTOM_TIMESTAMPS_LEGACY_KEYS = [
+	"alfiyyah_bayt_timestamps",
+	"alfiyyah_custom_bayt_timestamps",
+	CUSTOM_TIMESTAMPS_PRIMARY_ALIAS_KEY,
+	CUSTOM_TIMESTAMPS_STORAGE_KEY
+];
 var customBaytTimestamps = {};
 var timestampOverrideListeners = /* @__PURE__ */ new Set();
+var timestampImportModalListeners = /* @__PURE__ */ new Set();
 var teacherModeActive = false;
 var teacherModeListeners = /* @__PURE__ */ new Set();
-function loadCustomBaytTimestamps() {
-	if (typeof window === "undefined") return {};
-	try {
-		const raw = window.localStorage.getItem(CUSTOM_TIMESTAMPS_STORAGE_KEY);
-		if (!raw) return {};
-		const parsed = JSON.parse(raw);
-		if (!parsed || typeof parsed !== "object") return {};
-		const clean = {};
-		for (const [k, v] of Object.entries(parsed)) {
-			if (v && typeof v.start === "number" && typeof v.end === "number" && Number.isFinite(v.start) && Number.isFinite(v.end) && v.end > v.start) {
-				clean[k] = {
-					start: Math.round(v.start * 10) / 10,
-					end: Math.round(v.end * 10) / 10
-				};
-			}
+function sanitizeTimestampRange(v) {
+	if (!v || typeof v !== "object") return null;
+	const startNum = typeof v.start === "number" ? v.start : Number(v.start);
+	const endNum = typeof v.end === "number" ? v.end : Number(v.end);
+	if (!Number.isFinite(startNum) || !Number.isFinite(endNum) || startNum < 0 || endNum <= startNum) return null;
+	return {
+		start: Math.round(startNum * 10) / 10,
+		end: Math.round(endNum * 10) / 10
+	};
+}
+function parseTimestampObjectToMap(parsed) {
+	const clean = {};
+	if (!parsed || typeof parsed !== "object") return clean;
+	if (Array.isArray(parsed)) {
+		for (const item of parsed) {
+			if (!item || typeof item !== "object") continue;
+			const keyRaw = item.baytNumber ?? item.number ?? item.key ?? item.id;
+			const keyNum = Number(keyRaw);
+			if (!Number.isFinite(keyNum)) continue;
+			const range = sanitizeTimestampRange(item.range || item);
+			if (range) clean[String(keyNum)] = range;
 		}
 		return clean;
-	} catch {
-		return {};
 	}
+	const source = parsed.timestamps && typeof parsed.timestamps === "object" && !Array.isArray(parsed.timestamps)
+		? parsed.timestamps
+		: parsed;
+	for (const [k, v] of Object.entries(source)) {
+		const keyStr = String(k).trim();
+		if (!/^\d+$/.test(keyStr)) continue;
+		const range = sanitizeTimestampRange(v);
+		if (range) clean[keyStr] = range;
+	}
+	return clean;
+}
+function loadCustomBaytTimestamps() {
+	if (typeof window === "undefined" || !window.localStorage) return {};
+	const merged = {};
+	let recoveredFromAlt = false;
+	let v1Count = 0;
+	for (const storageKey of CUSTOM_TIMESTAMPS_LEGACY_KEYS) {
+		try {
+			const raw = window.localStorage.getItem(storageKey);
+			if (!raw) continue;
+			const parsed = JSON.parse(raw);
+			const entries = parseTimestampObjectToMap(parsed);
+			const entryKeys = Object.keys(entries);
+			if (storageKey === CUSTOM_TIMESTAMPS_STORAGE_KEY) {
+				v1Count = entryKeys.length;
+			}
+			for (const k of entryKeys) {
+				if (storageKey !== CUSTOM_TIMESTAMPS_STORAGE_KEY && !merged[k]) {
+					recoveredFromAlt = true;
+				}
+				merged[k] = entries[k];
+			}
+		} catch {}
+	}
+	const mergedCount = Object.keys(merged).length;
+	if (mergedCount > 0 && (recoveredFromAlt || v1Count !== mergedCount)) {
+		try {
+			const serialized = JSON.stringify(merged);
+			window.localStorage.setItem(CUSTOM_TIMESTAMPS_STORAGE_KEY, serialized);
+			window.localStorage.setItem(CUSTOM_TIMESTAMPS_PRIMARY_ALIAS_KEY, serialized);
+		} catch {}
+	}
+	return merged;
 }
 customBaytTimestamps = loadCustomBaytTimestamps();
 function saveCustomBaytTimestamps(next) {
-	customBaytTimestamps = next;
+	const sanitized = parseTimestampObjectToMap(next);
+	customBaytTimestamps = sanitized;
 	try {
-		if (typeof window !== "undefined") window.localStorage.setItem(CUSTOM_TIMESTAMPS_STORAGE_KEY, JSON.stringify(next));
+		if (typeof window !== "undefined" && window.localStorage) {
+			const serialized = JSON.stringify(sanitized);
+			window.localStorage.setItem(CUSTOM_TIMESTAMPS_STORAGE_KEY, serialized);
+			window.localStorage.setItem(CUSTOM_TIMESTAMPS_PRIMARY_ALIAS_KEY, serialized);
+		}
 	} catch {}
 	timestampOverrideListeners.forEach((fn) => fn(customBaytTimestamps));
 }
@@ -34046,6 +34257,15 @@ function useBaytTimestampOverrides() {
 	const [overrides, setOverrides] = (0, import_react.useState)(() => customBaytTimestamps);
 	(0, import_react.useEffect)(() => subscribeTimestampOverrides(setOverrides), []);
 	return overrides;
+}
+function openTimestampImportModal() {
+	timestampImportModalListeners.forEach((fn) => fn(true));
+}
+function subscribeTimestampImportModal(fn) {
+	timestampImportModalListeners.add(fn);
+	return () => {
+		timestampImportModalListeners.delete(fn);
+	};
 }
 function setTeacherModeActive(active) {
 	const next = Boolean(active);
@@ -34080,7 +34300,10 @@ function resolveCanonicalBaytKey(baytNumber, hemistich1) {
 }
 function resolveBaytTimestamp(baytNumber, hemistich1, explicitStart, explicitEnd) {
 	const key = resolveCanonicalBaytKey(baytNumber, hemistich1);
-	if (key !== null && customBaytTimestamps[key]) return customBaytTimestamps[key];
+	if (key !== null) {
+		const customRange = customBaytTimestamps[key] || customBaytTimestamps[String(key)];
+		if (customRange) return customRange;
+	}
 	if (key !== null && BAYT_TIMESTAMPS[key]) return BAYT_TIMESTAMPS[key];
 	if (hemistich1) {
 		const clean = stripArabicTashkeel(hemistich1);
@@ -34108,7 +34331,7 @@ function nudgeBaytTimestamp(baytNumber, hemistich1, field, delta, explicitStart,
 	const updatedRange = { start: nextStart, end: nextEnd };
 	saveCustomBaytTimestamps({
 		...customBaytTimestamps,
-		[key]: updatedRange
+		[String(key)]: updatedRange
 	});
 	if (activeClip && activeClip.baytKey === key) {
 		activeClip.start = updatedRange.start;
@@ -34118,8 +34341,11 @@ function nudgeBaytTimestamp(baytNumber, hemistich1, field, delta, explicitStart,
 }
 function resetBaytTimestamp(baytNumber, hemistich1) {
 	const key = resolveCanonicalBaytKey(baytNumber, hemistich1);
-	if (key === null || !customBaytTimestamps[key]) return;
+	if (key === null) return;
+	const keyStr = String(key);
+	if (!customBaytTimestamps[keyStr] && !customBaytTimestamps[key]) return;
 	const next = { ...customBaytTimestamps };
+	delete next[keyStr];
 	delete next[key];
 	saveCustomBaytTimestamps(next);
 }
@@ -34133,6 +34359,108 @@ function getMergedTimestampsJson() {
 		merged[k] = customBaytTimestamps[k] || BAYT_TIMESTAMPS[k];
 	}
 	return JSON.stringify(merged, null, 2);
+}
+function getTunedTimestampsMap() {
+	const tuned = {};
+	const keys = Object.keys(customBaytTimestamps).sort((a, b) => Number(a) - Number(b));
+	for (const k of keys) {
+		const range = sanitizeTimestampRange(customBaytTimestamps[k]);
+		if (range) tuned[k] = range;
+	}
+	return tuned;
+}
+function getTunedTimestampsForCodeJson() {
+	return JSON.stringify(getTunedTimestampsMap(), null, 2);
+}
+function importCustomBaytTimestampsFromJson(rawJson) {
+	if (typeof rawJson !== "string" || !rawJson.trim()) {
+		return { ok: false, error: "JSON ഡാറ്റ ശൂന്യമാണ്. സാധുവായ ടൈംസ്റ്റാമ്പ് JSON പേസ്റ്റ് ചെയ്യുകയോ ഫയൽ തിരഞ്ഞെടുക്കുകയോ ചെയ്യുക." };
+	}
+	let parsed;
+	try {
+		parsed = JSON.parse(rawJson.trim());
+	} catch {
+		return { ok: false, error: "അസാധുവായ JSON ഫോർമാറ്റ്. ശരിയായ ടൈംസ്റ്റാമ്പ് JSON ബാക്കപ്പ് ഉപയോഗിക്കുക." };
+	}
+	const incoming = parseTimestampObjectToMap(parsed);
+	const incomingKeys = Object.keys(incoming);
+	if (incomingKeys.length === 0) {
+		return { ok: false, error: "സാധുവായ Bayt ടൈംസ്റ്റാമ്പുകളൊന്നും കണ്ടെത്തിയില്ല (ഉദാ: { \"1\": { \"start\": 43.2, \"end\": 50.8 } })." };
+	}
+	const next = { ...customBaytTimestamps };
+	let tunedImported = 0;
+	for (const k of incomingKeys) {
+		const range = incoming[k];
+		const defRange = BAYT_TIMESTAMPS[k] || BAYT_TIMESTAMPS[Number(k)];
+		const differsFromDefault = !defRange || Math.abs(defRange.start - range.start) >= 0.05 || Math.abs(defRange.end - range.end) >= 0.05;
+		if (differsFromDefault) {
+			next[k] = range;
+			tunedImported++;
+		} else if (next[k]) {
+			// Imported backup explicitly restores this bayt back to default timing
+			delete next[k];
+		}
+	}
+	saveCustomBaytTimestamps(next);
+	return {
+		ok: true,
+		scannedCount: incomingKeys.length,
+		tunedImported,
+		totalOverrides: Object.keys(next).length
+	};
+}
+function copyTextWithFallback(text) {
+	return new Promise((resolve) => {
+		if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+			navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => {
+				try {
+					const ta = document.createElement("textarea");
+					ta.value = text;
+					ta.setAttribute("readonly", "");
+					ta.style.position = "fixed";
+					ta.style.opacity = "0";
+					document.body.appendChild(ta);
+					ta.select();
+					const ok = document.execCommand("copy");
+					document.body.removeChild(ta);
+					resolve(Boolean(ok));
+				} catch {
+					resolve(false);
+				}
+			});
+			return;
+		}
+		try {
+			const ta = document.createElement("textarea");
+			ta.value = text;
+			ta.setAttribute("readonly", "");
+			ta.style.position = "fixed";
+			ta.style.opacity = "0";
+			document.body.appendChild(ta);
+			ta.select();
+			const ok = document.execCommand("copy");
+			document.body.removeChild(ta);
+			resolve(Boolean(ok));
+		} catch {
+			resolve(false);
+		}
+	});
+}
+function downloadJsonFile(json, filename) {
+	try {
+		const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement("a");
+		a.href = url;
+		a.download = filename;
+		document.body.appendChild(a);
+		a.click();
+		document.body.removeChild(a);
+		URL.revokeObjectURL(url);
+		return true;
+	} catch {
+		return false;
+	}
 }
 var audioCtx = null;
 function getAudioContext() {
@@ -34922,11 +35250,12 @@ var TeacherTimestampTuner = ({ baytNumber, hemistich1, audioStart, audioEnd }) =
 	const teacherMode = useTeacherMode();
 	const overrides = useBaytTimestampOverrides();
 	const [copied, setCopied] = (0, import_react.useState)(false);
+	const [copiedCode, setCopiedCode] = (0, import_react.useState)(false);
 	if (!teacherMode) return null;
 	const key = resolveCanonicalBaytKey(baytNumber, hemistich1);
 	const range = resolveBaytTimestamp(baytNumber, hemistich1, audioStart, audioEnd);
 	if (!range || key === null) return null;
-	const isModified = Boolean(overrides[key]);
+	const isModified = Boolean(overrides[key] || overrides[String(key)]);
 	const handleNudge = (field, delta) => (e) => {
 		e.stopPropagation();
 		nudgeBaytTimestamp(baytNumber, hemistich1, field, delta, audioStart, audioEnd);
@@ -34938,39 +35267,28 @@ var TeacherTimestampTuner = ({ baytNumber, hemistich1, audioStart, audioEnd }) =
 	const handleExport = (e) => {
 		e.stopPropagation();
 		const json = getMergedTimestampsJson();
-		const triggerCopyOk = () => {
+		copyTextWithFallback(json).then((ok) => {
+			if (!ok) downloadJsonFile(json, "alfiyyah-timestamps.json");
 			setCopied(true);
 			window.setTimeout(() => setCopied(false), 2e3);
-		};
-		if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(json).then(triggerCopyOk).catch(() => {
-				try {
-					const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-					const url = URL.createObjectURL(blob);
-					const a = document.createElement("a");
-					a.href = url;
-					a.download = "alfiyyah-timestamps.json";
-					a.click();
-					URL.revokeObjectURL(url);
-					triggerCopyOk();
-				} catch {}
-			});
-		} else {
-			try {
-				const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-				const url = URL.createObjectURL(blob);
-				const a = document.createElement("a");
-				a.href = url;
-				a.download = "alfiyyah-timestamps.json";
-				a.click();
-				URL.revokeObjectURL(url);
-				triggerCopyOk();
-			} catch {}
-		}
+		});
+	};
+	const handleCopyTunedCode = (e) => {
+		e.stopPropagation();
+		const json = getTunedTimestampsForCodeJson();
+		copyTextWithFallback(json).then((ok) => {
+			if (!ok) downloadJsonFile(json, "alfiyyah-tuned-timestamps.json");
+			setCopiedCode(true);
+			window.setTimeout(() => setCopiedCode(false), 2e3);
+		});
+	};
+	const handleOpenImport = (e) => {
+		e.stopPropagation();
+		openTimestampImportModal();
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		onClick: (e) => e.stopPropagation(),
-		className: "mt-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-300/80 dark:border-amber-700/70 bg-amber-50/90 dark:bg-amber-950/40 px-2.5 py-1.5 text-[11px] font-semibold text-amber-950 dark:text-amber-200",
+		className: "mt-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 				className: "inline-flex items-center gap-1 font-bold tabular-nums",
@@ -34983,37 +35301,37 @@ var TeacherTimestampTuner = ({ baytNumber, hemistich1, audioStart, audioEnd }) =
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-				className: "inline-flex items-center gap-0.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-amber-200 dark:border-amber-800 px-1 py-0.5",
+				className: "inline-flex items-center gap-0.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 px-1 py-0.5",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "px-1 text-[10px] text-slate-500 dark:text-slate-400", children: "Start" }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "px-1 text-[11px] text-slate-500 dark:text-slate-400", children: "Start" }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						onClick: handleNudge("start", -.5),
-						className: "px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/60 dark:hover:bg-amber-800 cursor-pointer tabular-nums",
+						className: "px-2 py-0.5 rounded bg-amber-100 hover:opacity-90 dark:bg-amber-950 text-amber-800 dark:text-amber-300 cursor-pointer tabular-nums",
 						children: "-0.5"
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						onClick: handleNudge("start", .5),
-						className: "px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/60 dark:hover:bg-amber-800 cursor-pointer tabular-nums",
+						className: "px-2 py-0.5 rounded bg-amber-100 hover:opacity-90 dark:bg-amber-950 text-amber-800 dark:text-amber-300 cursor-pointer tabular-nums",
 						children: "+0.5"
 					})
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-				className: "inline-flex items-center gap-0.5 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-amber-200 dark:border-amber-800 px-1 py-0.5",
+				className: "inline-flex items-center gap-0.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 px-1 py-0.5",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "px-1 text-[10px] text-slate-500 dark:text-slate-400", children: "End" }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "px-1 text-[11px] text-slate-500 dark:text-slate-400", children: "End" }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						onClick: handleNudge("end", -.5),
-						className: "px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/60 dark:hover:bg-amber-800 cursor-pointer tabular-nums",
+						className: "px-2 py-0.5 rounded bg-amber-100 hover:opacity-90 dark:bg-amber-950 text-amber-800 dark:text-amber-300 cursor-pointer tabular-nums",
 						children: "-0.5"
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						onClick: handleNudge("end", .5),
-						className: "px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/60 dark:hover:bg-amber-800 cursor-pointer tabular-nums",
+						className: "px-2 py-0.5 rounded bg-amber-100 hover:opacity-90 dark:bg-amber-950 text-amber-800 dark:text-amber-300 cursor-pointer tabular-nums",
 						children: "+0.5"
 					})
 				]
@@ -35021,16 +35339,237 @@ var TeacherTimestampTuner = ({ baytNumber, hemistich1, audioStart, audioEnd }) =
 			isModified && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
 				onClick: handleReset,
-				className: "px-1.5 py-0.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-300 hover:text-rose-600 cursor-pointer",
+				className: "px-2 py-0.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300 hover:opacity-90 cursor-pointer",
 				children: "Reset"
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 				type: "button",
 				onClick: handleExport,
-				className: "px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold cursor-pointer whitespace-nowrap",
+				className: "px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap",
 				children: copied ? "Copied JSON ✓" : "Export Timestamps JSON"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				type: "button",
+				onClick: handleOpenImport,
+				className: "px-2 py-0.5 rounded-lg bg-indigo-600 hover:opacity-90 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap",
+				children: "Import Timestamps JSON"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				type: "button",
+				onClick: handleCopyTunedCode,
+				className: "px-2 py-0.5 rounded-lg bg-slate-900 dark:bg-slate-700 hover:opacity-90 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap",
+				children: copiedCode ? "Copied Tuned ✓" : "Copy All Tuned Timestamps for Code"
 			})
 		]
+	});
+};
+var TimestampBackupBar = () => {
+	const overrides = useBaytTimestampOverrides();
+	const [exportStatus, setExportStatus] = (0, import_react.useState)(null);
+	const [copyCodeStatus, setCopyCodeStatus] = (0, import_react.useState)(null);
+	const tunedCount = Object.keys(overrides || {}).length;
+	const handleExportJson = () => {
+		const json = getMergedTimestampsJson();
+		downloadJsonFile(json, "alfiyyah-timestamps-backup.json");
+		copyTextWithFallback(json).then(() => {
+			setExportStatus("Exported & Copied ✓");
+			window.setTimeout(() => setExportStatus(null), 2500);
+		});
+	};
+	const handleCopyAllTunedForCode = () => {
+		const tunedMap = getTunedTimestampsMap();
+		const count = Object.keys(tunedMap).length;
+		const json = JSON.stringify(tunedMap, null, 2);
+		copyTextWithFallback(json).then(() => {
+			setCopyCodeStatus(count > 0 ? `Copied ${count} Tuned ✓` : "0 Tuned ({} Copied)");
+			window.setTimeout(() => setCopyCodeStatus(null), 2500);
+		});
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { "aria-hidden": "true", children: "⏱️" }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ടൈംസ്റ്റാമ്പ് ബാക്കപ്പ്:" }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: `px-2 py-0.5 rounded-lg text-[11px] font-bold tabular-nums ${tunedCount > 0 ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"}`,
+						children: tunedCount > 0 ? `${tunedCount} എഡിറ്റ് ചെയ്തവ` : "ഡിഫോൾട്ട്"
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex flex-wrap items-center gap-2",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: handleExportJson,
+						className: "px-3 py-1.5 min-h-[36px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap",
+						children: exportStatus || "Export Timestamps JSON"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: openTimestampImportModal,
+						className: "px-3 py-1.5 min-h-[36px] rounded-xl bg-indigo-600 hover:opacity-90 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap",
+						children: "Import Timestamps JSON"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: handleCopyAllTunedForCode,
+						className: "px-3 py-1.5 min-h-[36px] rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-emerald-500 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap",
+						children: copyCodeStatus || "Copy All Tuned Timestamps for Code"
+					})
+				]
+			})
+		]
+	});
+};
+var TimestampImportModal = () => {
+	const [open, setOpen] = (0, import_react.useState)(false);
+	const [rawText, setRawText] = (0, import_react.useState)("");
+	const [feedback, setFeedback] = (0, import_react.useState)(null);
+	const fileInputRef = (0, import_react.useRef)(null);
+	(0, import_react.useEffect)(() => subscribeTimestampImportModal((isOpen) => {
+		setOpen(Boolean(isOpen));
+		setFeedback(null);
+	}), []);
+	if (!open) return null;
+	const handleClose = () => {
+		setOpen(false);
+		setFeedback(null);
+	};
+	const handleFileChange = (e) => {
+		const file = e.target.files && e.target.files[0];
+		if (!file) return;
+		const reader = new FileReader();
+		reader.onload = () => {
+			const content = typeof reader.result === "string" ? reader.result : "";
+			setRawText(content);
+			const res = importCustomBaytTimestampsFromJson(content);
+			if (res.ok) {
+				setFeedback({
+					type: "success",
+					text: `വിജയകരമായി ഇംപോർട്ട് ചെയ്തു! ${res.tunedImported} ട്യൂൺ ചെയ്ത ബൈത്തുകൾ പുനഃസ്ഥാപിച്ചു (ആകെ കസ്റ്റം ടൈംസ്റ്റാമ്പുകൾ: ${res.totalOverrides}).`
+				});
+			} else {
+				setFeedback({ type: "error", text: res.error });
+			}
+		};
+		reader.onerror = () => {
+			setFeedback({ type: "error", text: "ഫയൽ വായിക്കുന്നതിൽ പിശക് സംഭവിച്ചു." });
+		};
+		reader.readAsText(file, "utf-8");
+		e.target.value = "";
+	};
+	const handleImportSubmit = () => {
+		const res = importCustomBaytTimestampsFromJson(rawText);
+		if (res.ok) {
+			setFeedback({
+				type: "success",
+				text: `വിജയകരമായി ഇംപോർട്ട് ചെയ്തു! ${res.tunedImported} ട്യൂൺ ചെയ്ത ബൈത്തുകൾ പുനഃസ്ഥാപിച്ചു (ആകെ കസ്റ്റം ടൈംസ്റ്റാമ്പുകൾ: ${res.totalOverrides}).`
+			});
+		} else {
+			setFeedback({ type: "error", text: res.error });
+		}
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4",
+		role: "dialog",
+		"aria-modal": "true",
+		onClick: handleClose,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			onClick: (e) => e.stopPropagation(),
+			className: "w-full max-w-xl rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-lg animate-pop",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+									className: "text-base sm:text-lg font-extrabold text-slate-900 dark:text-white",
+									children: "⏱️ Import Timestamps JSON"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "text-xs text-slate-500 dark:text-slate-400 mt-0.5",
+									children: "മുമ്പ് എക്സ്പോർട്ട് ചെയ്ത JSON ഫയൽ അപ്‌ലോഡ് ചെയ്യുകയോ താഴെ പേസ്റ്റ് ചെയ്യുകയോ ചെയ്യുക."
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: handleClose,
+							"aria-label": "അടയ്ക്കുക",
+							className: "min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "p-5 space-y-4",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center gap-2",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									ref: fileInputRef,
+									type: "file",
+									accept: ".json,application/json",
+									onChange: handleFileChange,
+									className: "hidden"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => fileInputRef.current && fileInputRef.current.click(),
+									className: "px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 text-xs font-bold hover:opacity-90 cursor-pointer",
+									children: "📂 Upload JSON Backup File"
+								}),
+								rawText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => {
+										setRawText("");
+										setFeedback(null);
+									},
+									className: "px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer",
+									children: "Clear"
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+							value: rawText,
+							onChange: (e) => setRawText(e.target.value),
+							rows: 7,
+							dir: "ltr",
+							placeholder: "{\n  \"1\": { \"start\": 43.2, \"end\": 50.8 },\n  \"2\": { \"start\": 50.8, \"end\": 57.5 }\n}",
+							className: "w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+						}),
+						feedback && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							role: "status",
+							className: `rounded-xl px-3.5 py-2.5 text-xs font-semibold ${feedback.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800" : "bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800"}`,
+							children: feedback.text
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center justify-end gap-2.5 pt-1",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: handleClose,
+									className: "min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer",
+									children: "അടയ്ക്കുക"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: handleImportSubmit,
+									className: "min-h-[42px] px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold border-b-4 border-emerald-800 active:border-b-0 cursor-pointer",
+									children: "Import & Restore"
+								})
+							]
+						})
+					]
+				})
+			]
+		})
 	});
 };
 var BaytAudioControls = ({ playbackId, baytNumber, hemistich1, audioStart, audioEnd, compact = false }) => {
@@ -35382,7 +35921,7 @@ var BaytLibrary = () => {
 							children: mode.label
 						}, mode.id))
 					})]
-				})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimestampBackupBar, {})]
 			}),
 			filteredBayts.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center",
@@ -36053,25 +36592,25 @@ var EndingBuilderView = ({ question, selectedId, status, onSelect }) => {
 	const displayedWord = status !== "idle" && status === "wrong" && correctOption ? correctOption.completedWordAr : chosenOption ? chosenOption.completedWordAr : `${question.wordStemAr}___`;
 	const gridCols = "grid-cols-2";
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "space-y-5",
+		className: "alfiyyah-quiz-stack",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-				className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
+				className: "alfiyyah-quiz-prompt font-bold text-slate-900 dark:text-white",
 				children: question.promptMl
 			}), status !== "idle" && question.hintMl && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-				className: "text-sm text-slate-500 dark:text-slate-400 mt-1",
+				className: "text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1",
 				children: ["സൂചന: ", question.hintMl]
 			})] }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 text-center space-y-4",
+				className: "alfiyyah-quiz-sentence border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center space-y-2 sm:space-y-4",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 					dir: "rtl",
-					className: "font-arabic text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-[2.2]",
+					className: "font-arabic text-xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-relaxed sm:leading-[2.2]",
 					children: [
 						question.sentenceBefore,
 						" ",
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: `inline-block rounded-2xl border-2 px-3.5 py-0.5 mx-1 transition-all ${status === "correct" ? "border-emerald-500 bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200" : status === "wrong" ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200" : chosenOption ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300" : "border-dashed border-amber-400 bg-amber-50/70 text-amber-800 dark:border-amber-500/70 dark:bg-amber-950/30 dark:text-amber-300"}`,
+							className: `inline-block rounded-xl sm:rounded-2xl border-2 px-2.5 sm:px-3.5 py-0.5 mx-1 transition-all ${status === "correct" ? "border-emerald-500 bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200" : status === "wrong" ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200" : chosenOption ? "border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300" : "border-dashed border-amber-400 bg-amber-50/70 text-amber-800 dark:border-amber-500/70 dark:bg-amber-950/30 dark:text-amber-300"}`,
 							children: displayedWord
 						}),
 						question.sentenceAfter ? ` ${question.sentenceAfter}` : ""
@@ -36088,7 +36627,7 @@ var EndingBuilderView = ({ question, selectedId, status, onSelect }) => {
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: `grid ${gridCols} gap-3`,
+				className: "alfiyyah-quiz-options-grid",
 				children: question.options.map((opt) => {
 					const isSelected = selectedId === opt.id;
 					const optPlaybackId = `ending-${question.id}-${opt.id}`;
@@ -36116,18 +36655,19 @@ var EndingBuilderView = ({ question, selectedId, status, onSelect }) => {
 								handleTap();
 							}
 						},
-						className: `rounded-2xl border-2 border-b-4 p-4 transition-all flex flex-col items-center justify-between gap-2 text-center cursor-pointer active:translate-y-0.5 ${cardStyle}`,
+						className: `alfiyyah-option-card border-2 border-b-4 transition-all flex flex-col items-center justify-between text-center cursor-pointer active:translate-y-0.5 ${cardStyle}`,
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "w-full flex items-center justify-between",
+								className: "w-full flex items-center justify-between gap-1",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpeakButton, {
 									text: opt.completedWordAr,
 									size: "sm",
+									className: "alfiyyah-option-speak",
 									playbackId: optPlaybackId,
 									forceReplay: true
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									dir: "rtl",
-									className: "font-arabic-ui text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
+									className: "font-arabic-ui text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300",
 									children: opt.completedWordAr
 								})]
 							}),
@@ -36259,26 +36799,26 @@ var AudioBaytQuizView = ({ question, selectedId, status, onSelect }) => {
 		if (isThisActive) updateActiveBaytSlow(playbackId, nextSlow);
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "space-y-5",
+		className: "alfiyyah-quiz-stack",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-				className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
+				className: "alfiyyah-quiz-prompt font-bold text-slate-900 dark:text-white",
 				children: question.promptMl
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-				className: "text-sm text-slate-500 dark:text-slate-400 mt-1",
+				className: "text-xs sm:text-sm text-slate-500 dark:text-slate-400",
 				children: "യഥാർത്ഥ പാരായണം കേട്ട് അതിനോട് യോജിക്കുന്ന അൽഫിയ ബൈത്ത് തിരഞ്ഞെടുക്കുക."
 			})] }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "rounded-3xl border border-emerald-200 dark:border-emerald-900/60 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 dark:from-emerald-950/50 dark:via-slate-900 dark:to-slate-900 p-6 flex flex-col items-center text-center gap-4",
+				className: "alfiyyah-quiz-sentence border border-emerald-200 dark:border-emerald-900/60 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 dark:from-emerald-950/50 dark:via-slate-900 dark:to-slate-900 flex flex-col items-center text-center gap-2.5 sm:gap-4",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: `h-16 w-16 rounded-2xl flex items-center justify-center transition-all ${isPlaying ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 scale-105" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300"}`,
-					children: isLoading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "h-8 w-8 animate-spin" }) : isPlaying ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SoundWaveBars, { className: "h-6 w-7 text-white" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Headphones, { className: "h-8 w-8" })
+					className: `h-11 w-11 sm:h-16 sm:w-16 rounded-xl sm:rounded-2xl flex items-center justify-center transition-all ${isPlaying ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 scale-105" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300"}`,
+					children: isLoading ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "h-6 w-6 sm:h-8 sm:w-8 animate-spin" }) : isPlaying ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SoundWaveBars, { className: "h-5 w-6 sm:h-6 sm:w-7 text-white" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Headphones, { className: "h-6 w-6 sm:h-8 sm:w-8" })
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-wrap items-center justify-center gap-2.5",
+					className: "flex flex-wrap items-center justify-center gap-2",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						onClick: handleToggleRecitation,
-						className: `min-h-[48px] px-6 py-2.5 rounded-2xl font-bold text-sm border-b-4 active:border-b-0 active:translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer ${isPlaying ? "bg-emerald-700 hover:bg-emerald-800 border-emerald-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 border-emerald-800 text-white"}`,
+						className: `min-h-[40px] sm:min-h-[48px] px-4 sm:px-6 py-2 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm border-b-4 active:border-b-0 active:translate-y-0.5 transition-all flex items-center justify-center gap-2 cursor-pointer ${isPlaying ? "bg-emerald-700 hover:bg-emerald-800 border-emerald-900 text-white" : "bg-emerald-600 hover:bg-emerald-700 border-emerald-800 text-white"}`,
 						children: isLoading ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LoaderCircle, { className: "h-4 w-4 animate-spin" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ലോഡ് ചെയ്യുന്നു..." })] }) : isPlaying ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SoundWaveBars, { className: "text-white" }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
@@ -36287,12 +36827,12 @@ var AudioBaytQuizView = ({ question, selectedId, status, onSelect }) => {
 								children: "يُتْلَى الآن"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "(നിർത്തുക)" })
-						] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { className: "h-5 w-5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "പാരായണം കേൾക്കുക" })] })
+						] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { className: "h-4 w-4 sm:h-5 sm:w-5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "പാരായണം കേൾക്കുക" })] })
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
 						onClick: handleToggleSlow,
 						"aria-pressed": slow,
-						className: `min-h-[48px] px-4 py-2.5 rounded-2xl border-2 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${slow ? "border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300" : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300"}`,
+						className: `min-h-[40px] sm:min-h-[48px] px-3 sm:px-4 py-2 rounded-xl sm:rounded-2xl border-2 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${slow ? "border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300" : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-300"}`,
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Gauge, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "സാവധാനം (0.75x)" })]
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TeacherTimestampTuner, {
@@ -36303,7 +36843,7 @@ var AudioBaytQuizView = ({ question, selectedId, status, onSelect }) => {
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "space-y-3",
+				className: "alfiyyah-quiz-options",
 				children: question.options.map((opt, idx) => {
 					const isSelected = selectedId === opt.id;
 					let cardStyle = "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-400 dark:hover:border-emerald-600";
@@ -36317,28 +36857,28 @@ var AudioBaytQuizView = ({ question, selectedId, status, onSelect }) => {
 						type: "button",
 						disabled: status !== "idle",
 						onClick: () => onSelect(opt.id),
-						className: `w-full rounded-2xl border-2 border-b-4 p-4 sm:p-5 transition-all text-left cursor-pointer disabled:cursor-default ${cardStyle}`,
+						className: `w-full alfiyyah-option-card border-2 border-b-4 transition-all text-left cursor-pointer disabled:cursor-default ${cardStyle}`,
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center justify-between gap-2 mb-2",
+								className: "flex items-center justify-between gap-2 mb-1",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "text-xs font-bold text-slate-400 dark:text-slate-500 tabular-nums",
+									className: "text-[11px] sm:text-xs font-bold text-slate-400 dark:text-slate-500 tabular-nums",
 									children: ["ഓപ്ഷൻ ", idx + 1]
 								}), status !== "idle" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums",
+									className: "text-[11px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums",
 									children: ["ബൈത്ത് ", opt.baytNumber ?? question.baytNumber]
 								})]
 							}),
 							opt.hemistich1 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								dir: "rtl",
-								className: "font-arabic text-xl sm:text-2xl font-bold text-slate-900 dark:text-white grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-5 text-center",
+								className: "font-arabic text-base sm:text-2xl font-bold text-slate-900 dark:text-white grid grid-cols-1 sm:grid-cols-2 gap-0.5 sm:gap-5 text-center leading-snug",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: opt.hemistich1 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: opt.hemistich2 })]
 							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed",
+								className: "text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug",
 								children: opt.textMl || opt.meaningMl || ""
 							}),
 							status !== "idle" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs sm:text-sm text-slate-600 dark:text-slate-300",
+								className: "mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800 text-xs sm:text-sm text-slate-600 dark:text-slate-300",
 								children: opt.meaningMl
 							})
 						]
@@ -42012,25 +42552,25 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("header", {
 				className: "sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "max-w-3xl mx-auto px-4 h-16 flex items-center gap-3",
+					className: "alfiyyah-quiz-header-inner",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
 							onClick: onExit,
 							"aria-label": "പാഠത്തിൽ നിന്ന് പുറത്തുകടക്കുക",
-							className: "min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition-colors cursor-pointer",
+							className: "alfiyyah-quiz-icon-btn text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white transition-colors cursor-pointer shrink-0",
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex-1",
+							className: "flex-1 min-w-0",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "h-3 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden",
+								className: "h-2 sm:h-3 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 									className: "h-full rounded-full bg-emerald-500 transition-all duration-300",
 									style: { width: `${Math.max(5, progressPct)}%` }
 								})
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "mt-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400",
+								className: "mt-0.5 flex items-center justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "truncate",
 									children: lesson.titleMl
@@ -42085,18 +42625,18 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 							type: "button",
 							onClick: onToggleSound,
 							"aria-label": soundEnabled ? "ശബ്ദം നിശബ്ദമാക്കുക" : "ശബ്ദം ഓണാക്കുക",
-							className: "min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors cursor-pointer",
-							children: soundEnabled ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { className: "h-5 w-5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VolumeX, { className: "h-5 w-5" })
+							className: "alfiyyah-quiz-icon-btn text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0",
+							children: soundEnabled ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { className: "h-4.5 w-4.5 sm:h-5 sm:w-5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VolumeX, { className: "h-4.5 w-4.5 sm:h-5 sm:w-5" })
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-bold tabular-nums px-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Heart, { className: "h-5 w-5 fill-rose-500 text-rose-500" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: hearts })]
+							className: "flex items-center gap-1 text-xs sm:text-sm text-rose-600 dark:text-rose-400 font-bold tabular-nums shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Heart, { className: "h-4 w-4 sm:h-5 sm:w-5 fill-rose-500 text-rose-500" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: hearts })]
 						})
 					]
 				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
-				className: "flex-1 max-w-3xl w-full mx-auto px-4 pt-5 pb-40",
+				className: "alfiyyah-quiz-main",
 				children: [
 					lessonBaytRange && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "alfiyyah-recite-bar",
@@ -42733,37 +43273,37 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("footer", {
 				className: `fixed bottom-0 left-0 right-0 z-30 border-t transition-colors ${status === "correct" ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/95 dark:border-emerald-800" : status === "wrong" ? "bg-rose-50 border-rose-200 dark:bg-rose-950/95 dark:border-rose-800" : "bg-white/95 border-slate-200 dark:bg-slate-900/95 dark:border-slate-800 backdrop-blur-md"}`,
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "max-w-3xl mx-auto px-4 py-3.5 pb-safe",
+					className: "alfiyyah-quiz-footer-inner pb-safe",
 					children: [status !== "idle" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "mb-3 flex items-start gap-3",
-						children: [status === "correct" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-6 w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleX, { className: "h-6 w-6 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mb-2 flex items-start gap-2.5",
+						children: [status === "correct" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-5 w-5 sm:h-6 sm:w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleX, { className: "h-5 w-5 sm:h-6 sm:w-6 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "min-w-0 flex-1",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: `font-bold text-sm sm:text-base ${status === "correct" ? "text-emerald-800 dark:text-emerald-200" : "text-rose-800 dark:text-rose-200"}`,
 								children: feedbackTitle
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: `text-xs sm:text-sm mt-0.5 leading-relaxed ${status === "correct" ? "text-emerald-900/85 dark:text-emerald-100/85" : "text-rose-900/85 dark:text-rose-100/85"}`,
+								className: `text-xs sm:text-sm mt-0.5 leading-snug sm:leading-relaxed ${status === "correct" ? "text-emerald-900/85 dark:text-emerald-100/85" : "text-rose-900/85 dark:text-rose-100/85"}`,
 								children: feedbackBody
 							})]
 						})]
 					}), currentQuestion?.type === "micro_learn" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
 						onClick: handlePrimaryAction,
-						className: "w-full min-h-[50px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base border-b-4 border-emerald-800 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2",
+						className: "alfiyyah-quiz-check-btn bg-emerald-600 hover:bg-emerald-700 text-white border-b-4 border-emerald-800 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "മനസ്സിലായി, പരിശീലനം തുടങ്ങാം" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-5 w-5" })]
 					}) : status !== "idle" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
 						onClick: handleAdvance,
-						className: `w-full min-h-[50px] rounded-2xl text-white font-bold text-base border-b-4 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 ${status === "correct" ? "bg-emerald-600 hover:bg-emerald-700 border-emerald-800" : "bg-rose-600 hover:bg-rose-700 border-rose-800"}`,
+						className: `alfiyyah-quiz-check-btn text-white border-b-4 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 ${status === "correct" ? "bg-emerald-600 hover:bg-emerald-700 border-emerald-800" : "bg-rose-600 hover:bg-rose-700 border-rose-800"}`,
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: currentIndex + 1 >= queue.length ? "ഫലം കാണുക" : "അടുത്ത ചോദ്യം" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-5 w-5" })]
 					}) : currentQuestion?.type === "spot_fix" || currentQuestion?.type === "pair_match" || currentQuestion?.type === "word_tap" || currentQuestion?.type === "lightning_round" || currentQuestion?.type === "alam_tagger" || currentQuestion?.type === "true_false_blitz" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 py-2",
+						className: "text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 py-1.5",
 						children: currentQuestion.type === "spot_fix" ? "തെറ്റുള്ള അറബി പദത്തിൽ നേരിട്ട് തൊടുക" : currentQuestion.type === "word_tap" ? "നിയമത്തിന് അനുയോജ്യമായ അറബി പദത്തിൽ നേരിട്ട് തൊടുക" : currentQuestion.type === "lightning_round" ? "15 സെക്കൻഡിനുള്ളിൽ വേഗത്തിൽ ഉത്തരം നൽകുക — തുടർച്ചയായ ശരിക്ക് 2x XP!" : currentQuestion.type === "alam_tagger" ? "ഓരോ നാമത്തിനും ശരിയായ ബാഡ്ജ് (اِسْم / كُنْيَة / لَقَب) തൊടുക" : currentQuestion.type === "true_false_blitz" ? "ശരിയോ തെറ്റോ എന്ന് നേരിട്ട് തൊട്ട് തിരഞ്ഞെടുക്കുക" : `ജോഡികൾ ചേർക്കുക (${matchedIds.length} / ${currentQuestion.pairs.length} പൂർത്തിയായി)`
 					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						disabled: !canSubmitPrimary,
 						onClick: handlePrimaryAction,
-						className: `w-full min-h-[50px] rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-2 ${canSubmitPrimary ? "bg-emerald-600 hover:bg-emerald-700 text-white border-b-4 border-emerald-800 active:border-b-0 active:translate-y-0.5 cursor-pointer" : "bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed"}`,
+						className: `alfiyyah-quiz-check-btn transition-all flex items-center justify-center gap-2 ${canSubmitPrimary ? "bg-emerald-600 hover:bg-emerald-700 text-white border-b-4 border-emerald-800 active:border-b-0 active:translate-y-0.5 cursor-pointer" : "bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500 cursor-not-allowed"}`,
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ഉത്തരം പരിശോധിക്കുക" })
 					})]
 				})
@@ -42980,39 +43520,50 @@ var WordBankView = ({ question, pool, selectedIndices, disabled, onSelectPoolInd
 		]
 	});
 };
+var ARABIC_SCRIPT_RE = /[\u0600-\u06FF]/;
+var MALAYALAM_SCRIPT_RE = /[\u0D00-\u0D7F]/;
+function extractArabicForTts(text) {
+	const raw = String(text || "").trim();
+	if (!raw || !ARABIC_SCRIPT_RE.test(raw)) return "";
+	if (!MALAYALAM_SCRIPT_RE.test(raw)) return raw;
+	const runs = raw.match(/[\u0600-\u06FF\u064B-\u065F\u0670]+(?:\s+[\u0600-\u06FF\u064B-\u065F\u0670]+)*/g);
+	return runs ? runs.join(" ، ") : "";
+}
 var ExampleDetectiveView = ({ question, selectedId, status, showMeanings, onToggleMeanings, onSelect }) => {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "space-y-5",
+		className: "alfiyyah-quiz-stack",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "flex flex-wrap items-start justify-between gap-3",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "space-y-1.5",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-					dir: "rtl",
-					className: "font-arabic-ui text-lg font-bold text-emerald-700 dark:text-emerald-400 text-right sm:text-left",
-					children: question.ruleLabelAr
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-					className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
-					children: question.promptMl
-				})]
+			className: "space-y-1",
+			children: [question.ruleLabelAr && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				dir: "rtl",
+				className: "font-arabic-ui text-sm sm:text-lg font-bold text-emerald-700 dark:text-emerald-400 text-right sm:text-left leading-snug",
+				children: question.ruleLabelAr
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+				className: "alfiyyah-quiz-prompt font-bold text-slate-900 dark:text-white",
+				children: question.promptMl
 			})]
 		}), question.sentenceAr && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 			type: "button",
 			onClick: () => speakArabic(question.sentenceAr),
-			className: "w-full rounded-3xl border-2 border-emerald-200 dark:border-emerald-800/70 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 p-5 text-center space-y-2 shadow-sm hover:border-emerald-400 transition-all cursor-pointer",
+			className: "w-full alfiyyah-quiz-sentence border-2 border-emerald-200 dark:border-emerald-800/70 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/50 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 text-center space-y-1 shadow-sm hover:border-emerald-400 transition-all cursor-pointer",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				dir: "rtl",
-				className: "font-arabic text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-loose",
+				className: "font-arabic text-xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-relaxed",
 				children: question.sentenceAr
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-[11px] font-bold text-emerald-600/80 dark:text-emerald-400/80",
 				children: "🔊 ഉച്ചാരണം കേൾക്കാൻ വാക്യത്തിൽ തൊടുക"
 			})]
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "space-y-3",
+			className: "alfiyyah-quiz-options",
 			children: question.options.map((opt) => {
 				const isSelected = selectedId === opt.id;
 				const optPlaybackId = `detective-${question.id}-${opt.id}`;
+				const displayText = String(opt.arabic || opt.textMl || opt.meaningMl || "").trim();
+				const hasArabicScript = ARABIC_SCRIPT_RE.test(displayText);
+				const hasMalayalamScript = MALAYALAM_SCRIPT_RE.test(displayText);
+				const isPureArabic = hasArabicScript && !hasMalayalamScript;
+				const ttsArabicText = hasArabicScript ? extractArabicForTts(displayText) : "";
 				let cardStyle = "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-400 dark:hover:border-emerald-600";
 				if (status === "idle" && isSelected) cardStyle = "border-emerald-500 bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20";
 				else if (status !== "idle") {
@@ -43021,7 +43572,7 @@ var ExampleDetectiveView = ({ question, selectedId, status, showMeanings, onTogg
 					else cardStyle = "border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 opacity-70";
 				}
 				const handleCardTap = () => {
-					if (opt.arabic) speakArabicExample(opt.arabic, {
+					if (ttsArabicText) speakArabicExample(ttsArabicText, {
 						id: optPlaybackId,
 						forceReplay: true
 					});
@@ -43037,26 +43588,34 @@ var ExampleDetectiveView = ({ question, selectedId, status, showMeanings, onTogg
 							handleCardTap();
 						}
 					},
-					className: `w-full rounded-2xl border-2 border-b-4 p-4 transition-all flex items-center justify-between gap-3 ${cardStyle} ${status === "idle" ? "cursor-pointer active:translate-y-0.5" : "cursor-pointer"}`,
-					children: [opt.arabic && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpeakButton, {
-						text: opt.arabic,
+					className: `w-full alfiyyah-option-card border-2 border-b-4 transition-all flex items-center justify-between ${cardStyle} ${status === "idle" ? "cursor-pointer active:translate-y-0.5" : "cursor-pointer"}`,
+					children: [isPureArabic && ttsArabicText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpeakButton, {
+						text: ttsArabicText,
 						size: "sm",
+						className: "alfiyyah-option-speak",
 						playbackId: optPlaybackId,
 						forceReplay: true
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: opt.arabic ? "flex-1 min-w-0 text-right" : "flex-1 min-w-0 text-left",
-						children: [opt.arabic ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: isPureArabic ? "flex-1 min-w-0 text-right" : "flex-1 min-w-0 text-left",
+						children: [isPureArabic ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							dir: "rtl",
-							className: "font-arabic-ui text-xl sm:text-2xl font-bold text-slate-900 dark:text-white",
-							children: opt.arabic
+							className: "font-arabic-ui text-lg sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug",
+							children: displayText
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed",
-							children: opt.textMl || opt.meaningMl || ""
-						}), opt.arabic && status !== "idle" && opt.meaningMl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 text-left",
+							dir: "ltr",
+							className: "text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug",
+							children: displayText
+						}), opt.arabic && status !== "idle" && opt.meaningMl && opt.meaningMl !== displayText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 text-left leading-snug",
 							dir: "ltr",
 							children: opt.meaningMl
 						})]
+					}), !isPureArabic && ttsArabicText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpeakButton, {
+						text: ttsArabicText,
+						size: "sm",
+						className: "alfiyyah-option-speak",
+						playbackId: optPlaybackId,
+						forceReplay: true
 					})]
 				}, opt.id);
 			})
@@ -43166,22 +43725,22 @@ var FillBlankView = ({ question, selectedId, status, onSelect }) => {
 	const selectedOpt = question.options.find((o) => o.id === selectedId);
 	const fullPreview = `${question.sentenceBefore} ${selectedOpt?.arabic || "______"} ${question.sentenceAfter}`.trim();
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "space-y-5",
+		className: "alfiyyah-quiz-stack",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-				className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
+				className: "alfiyyah-quiz-prompt font-bold text-slate-900 dark:text-white",
 				children: question.promptMl
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center space-y-3",
+				className: "alfiyyah-quiz-sentence border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center space-y-2 sm:space-y-3",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 						dir: "rtl",
-						className: "font-arabic text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-loose",
+						className: "font-arabic text-xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-relaxed sm:leading-loose",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [question.sentenceBefore, " "] }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: `inline-block px-3 py-0.5 mx-1 rounded-xl border-b-2 transition-colors ${selectedOpt ? "bg-emerald-50 border-emerald-500 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : "bg-slate-100 border-slate-400 text-slate-400 dark:bg-slate-800 dark:border-slate-600"}`,
+								className: `inline-block px-2.5 sm:px-3 py-0.5 mx-1 rounded-xl border-b-2 transition-colors ${selectedOpt ? "bg-emerald-50 border-emerald-500 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : "bg-slate-100 border-slate-400 text-slate-400 dark:bg-slate-800 dark:border-slate-600"}`,
 								children: selectedOpt ? selectedOpt.arabic : "______"
 							}),
 							question.sentenceAfter && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [" ", question.sentenceAfter] })
@@ -43189,11 +43748,11 @@ var FillBlankView = ({ question, selectedId, status, onSelect }) => {
 					}),
 					question.secondHemistich && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						dir: "rtl",
-						className: "font-arabic text-xl sm:text-2xl text-slate-500 dark:text-slate-400",
+						className: "font-arabic text-lg sm:text-2xl text-slate-500 dark:text-slate-400 leading-snug",
 						children: question.secondHemistich
 					}),
 					status !== "idle" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "pt-2 flex justify-center",
+						className: "pt-1 flex justify-center",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpeakButton, {
 							text: fullPreview,
 							size: "sm",
@@ -43203,9 +43762,10 @@ var FillBlankView = ({ question, selectedId, status, onSelect }) => {
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "grid grid-cols-1 sm:grid-cols-2 gap-3",
+				className: "alfiyyah-quiz-options-grid",
 				children: question.options.map((opt) => {
 					const isSelected = selectedId === opt.id;
+					const hasAr = ARABIC_SCRIPT_RE.test(opt.arabic || "");
 					let cls = "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-400";
 					if (status === "idle" && isSelected) cls = "border-emerald-500 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/50 ring-2 ring-emerald-500/20";
 					else if (status !== "idle") {
@@ -43216,16 +43776,16 @@ var FillBlankView = ({ question, selectedId, status, onSelect }) => {
 					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
 						onClick: () => {
-							speakArabicExample(opt.arabic, {
+							if (hasAr) speakArabicExample(opt.arabic, {
 								id: `fill-${question.id}-${opt.id}`,
 								forceReplay: true
 							});
 							if (status === "idle") onSelect(opt.id);
 						},
-						className: `rounded-2xl border-2 border-b-4 p-4 text-center transition-all min-h-[72px] flex flex-col items-center justify-center ${cls} ${status === "idle" ? "cursor-pointer active:translate-y-0.5" : "cursor-pointer"}`,
+						className: `alfiyyah-option-card border-2 border-b-4 text-center transition-all min-h-[50px] sm:min-h-[72px] flex flex-col items-center justify-center ${cls} ${status === "idle" ? "cursor-pointer active:translate-y-0.5" : "cursor-pointer"}`,
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							dir: "rtl",
-							className: "font-arabic-ui text-2xl font-bold text-slate-900 dark:text-white",
+							dir: hasAr ? "rtl" : "ltr",
+							className: hasAr ? "font-arabic-ui text-lg sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug" : "text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug",
 							children: opt.arabic
 						}), opt.sublabelMl && status !== "idle" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "text-xs text-slate-600 dark:text-slate-400 mt-1",
@@ -44474,16 +45034,21 @@ function App() {
 		return ALL_LESSONS[0];
 	}, [progress.completedLessons]);
 	const completionPct = Math.round(progress.completedLessons.length / Math.max(1, ALL_LESSONS.length) * 100);
-	if (activeLesson) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LessonPlayer, {
-		lesson: activeLesson,
-		hearts: progress.hearts,
-		soundEnabled: progress.soundEnabled,
-		onToggleSound: toggleSound,
-		onLoseHeart: handleLoseHeart,
-		onRefillHearts: handleRefillHearts,
-		onRecordMistake: handleRecordMistake,
-		onComplete: handleCompleteLesson,
-		onExit: () => setActiveLesson(null)
+	if (activeLesson) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, {
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LessonPlayer, {
+				lesson: activeLesson,
+				hearts: progress.hearts,
+				soundEnabled: progress.soundEnabled,
+				onToggleSound: toggleSound,
+				onLoseHeart: handleLoseHeart,
+				onRefillHearts: handleRefillHearts,
+				onRecordMistake: handleRecordMistake,
+				onComplete: handleCompleteLesson,
+				onExit: () => setActiveLesson(null)
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimestampImportModal, {})
+		]
 	});
 	const navItems = [
 		{
@@ -44830,7 +45395,8 @@ function App() {
 				open: resetModalOpen,
 				onCancel: () => setResetModalOpen(false),
 				onConfirm: handleResetConfirm
-			})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimestampImportModal, {})
 		]
 	});
 }

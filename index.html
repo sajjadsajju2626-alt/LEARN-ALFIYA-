@@ -4817,6 +4817,11 @@
 .alfiyyah-feedback-actions {
   flex-shrink: 0;
 }
+.alfiyyah-ar-inline {
+  unicode-bidi: isolate;
+  direction: rtl;
+  display: inline;
+}
 </style>
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-emerald-200 dark:selection:bg-emerald-900">
@@ -36378,6 +36383,89 @@ var LearningPath = ({ completedLessons, lessonBestAccuracy, unlockAllMode, hifzQ
 		}), document.body)]
 	});
 };
+// Shared inline-Arabic bidi isolation & concise prompt formatting helpers
+var ALF_ARABIC_SCRIPT_RE = /[\u0600-\u06FF]/;
+var ALF_BIDI_AR_RUN_RE = /([\u0600-\u06FF\u064B-\u065F\u0670\u06D6-\u06ED\u0640]+(?:[ \t]*[\/·،ـ][ \t]*[\u0600-\u06FF\u064B-\u065F\u0670\u06D6-\u06ED\u0640]+|[ \t]+[\u0600-\u06FF\u064B-\u065F\u0670\u06D6-\u06ED\u0640]+)*)/g;
+function cleanPromptNoteText(text) {
+	let out = String(text || "").trim();
+	if (!out) return "";
+	out = out.replace(/^ഗ്രാൻഡ്\s*ബോസ്\s*\d+(?:\/\d+)?\s*(?:\([^)]*\))?\s*[:•·—–-]*\s*/, "");
+	out = out.replace(/^\d+\/\d+\s*[•·—–-]\s*/, "");
+	out = out.replace(/^ബോസ്(?:\s*(?:ചോദ്യം|പിഴവ്\s*കണ്ടെത്തൽ|\d+(?:\/\d+)?))?\s*(?:\([^)]*\))?\s*[:•·—–-]\s*/, "");
+	out = out.replace(/[«»]/g, "");
+	out = out.replace(/!+/g, "");
+	out = out.replace(/\s+[—–]\s+/g, ", ");
+	out = out.replace(/([^\d])[—–]+([^\d])/g, "$1 $2");
+	out = out.replace(/(?<!\d):|:(?!\d)/g, " ");
+	out = out.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")");
+	out = out.replace(/\(\s*[-–—,:;•·]*\s*\)/g, "");
+	out = out.replace(/^[\s=,:;•·\-]+/, "");
+	out = out.replace(/[\s=,:;•·\-]+$/, "");
+	out = out.replace(/\s+,/g, ",").replace(/,\s*,+/g, ",").replace(/,\s*\?/g, "?");
+	out = out.replace(/\s{2,}/g, " ").trim();
+	return out;
+}
+function cleanOptionArabic(arText) {
+	const raw = String(arText || "").trim();
+	if (!raw) return "";
+	let out = raw
+		.replace(/\s*\([^)]*\)/g, "")
+		.replace(/[❌✅✓✗!]/g, "")
+		.replace(/\s+[—–]\s+.*[\u0D00-\u0D7F].*$/g, "")
+		.replace(/\s+[—–]\s+/g, " / ")
+		.replace(/^\s*[\/·،,\-–—]+\s*/, "")
+		.replace(/\s*[\/·،,\-–—]+\s*$/, "")
+		.replace(/\s{2,}/g, " ")
+		.trim();
+	if (ALF_ARABIC_SCRIPT_RE.test(out)) return out;
+	return raw.replace(/[❌✅✓✗!]/g, "").replace(/\s{2,}/g, " ").trim();
+}
+function cleanExampleMeaningForPrompt(rawMl, topicTitle, ruleMl, forbiddenAr) {
+	const raw = String(rawMl || "").trim();
+	const head = raw.includes(":") ? raw.split(":")[0].trim() : raw;
+	const preferHead = head.length >= 10 && head.length <= 72 && raw.length > 78;
+	const candidates = preferHead ? [head, raw, topicTitle, ruleMl] : [raw, head, topicTitle, ruleMl];
+	for (const cand of candidates) {
+		if (!cand) continue;
+		const stripped = typeof stripLeakedArabicFromText === "function" ? stripLeakedArabicFromText(cand, forbiddenAr) : String(cand);
+		if (/\s+,/.test(stripped) || /,\s*എന്നിവ/.test(stripped) || /;\s*=/.test(stripped) || /^\s*=/.test(stripped) || /\s+=\s+/.test(stripped) || /\),\s*\(/.test(stripped)) continue;
+		let clean = cleanPromptNoteText(stripped);
+		if (!clean) continue;
+		if (clean.length >= 8) {
+			if (clean.length > 96) {
+				const shortClause = clean.split(/,\s+/)[0].trim();
+				if (shortClause.length >= 18) clean = shortClause;
+			}
+			return clean;
+		}
+	}
+	return cleanPromptNoteText(topicTitle || "");
+}
+function renderBidiText(text) {
+	if (typeof text !== "string" || !text || !ALF_ARABIC_SCRIPT_RE.test(text)) return text;
+	const parts = text.split(ALF_BIDI_AR_RUN_RE);
+	if (parts.length <= 1) return text;
+	const nodes = [];
+	for (let i = 0; i < parts.length; i++) {
+		const part = parts[i];
+		if (!part) continue;
+		if (i % 2 === 1) {
+			nodes.push(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				dir: "rtl",
+				lang: "ar",
+				className: "alfiyyah-ar-inline",
+				children: part
+			}, `ar-${i}`));
+		} else {
+			nodes.push(part);
+		}
+	}
+	return nodes;
+}
+function renderPromptMl(text) {
+	if (typeof text !== "string" || !text) return text;
+	return renderBidiText(cleanPromptNoteText(text));
+}
 // src/components/Batch2GameViews.tsx
 var BucketSortView = ({ question, assignments, activeItemId, status, soundEnabled, onSelectActiveItem, onAssignToBucket, onRemoveFromBucket, onResetAll }) => {
 	const unplacedItems = question.items.filter((item) => !assignments[item.id]);
@@ -36390,7 +36478,7 @@ var BucketSortView = ({ question, assignments, activeItemId, status, soundEnable
 				className: "flex flex-wrap items-start justify-between gap-2",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 					className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
-					children: question.promptMl
+					children: renderPromptMl(question.promptMl)
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1",
 					children: "അറബി പദം തിരഞ്ഞെടുത്ത് ശരിയായ വിഭാഗത്തിൽ തൊടുക (തൊടുമ്പോൾ ഉച്ചാരണം കേൾക്കാം)."
@@ -36477,7 +36565,7 @@ var BucketSortView = ({ question, assignments, activeItemId, status, soundEnable
 									children: bucket.labelAr
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 									className: "text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5",
-									children: bucket.labelMl
+									children: renderBidiText(bucket.labelMl)
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "text-xs font-bold tabular-nums px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0",
@@ -36515,7 +36603,7 @@ var BucketSortView = ({ question, assignments, activeItemId, status, soundEnable
 									}), status !== "idle" && item.meaningMl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										dir: "ltr",
 										className: "text-[11px] font-medium opacity-80",
-										children: `(${item.meaningMl})`
+										children: ["(", renderBidiText(item.meaningMl), ")"]
 									}), status !== "idle" && (isItemCorrect ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 										dir: "ltr",
 										className: "inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 dark:text-rose-300",
@@ -36540,10 +36628,10 @@ var EndingBuilderView = ({ question, selectedId, status, onSelect }) => {
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				className: "alfiyyah-quiz-prompt font-bold text-slate-900 dark:text-white",
-				children: question.promptMl
+				children: renderPromptMl(question.promptMl)
 			}), status !== "idle" && question.hintMl && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 				className: "text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1",
-				children: ["സൂചന: ", question.hintMl]
+				children: ["സൂചന: ", renderBidiText(question.hintMl)]
 			})] }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "alfiyyah-quiz-sentence border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center space-y-2 sm:space-y-4",
@@ -36622,7 +36710,7 @@ var EndingBuilderView = ({ question, selectedId, status, onSelect }) => {
 							}),
 							status !== "idle" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "text-[11px] leading-snug text-slate-600 dark:text-slate-300",
-								children: opt.reasonMl
+								children: renderBidiText(opt.reasonMl)
 							})
 						]
 					}, opt.id);
@@ -36646,11 +36734,11 @@ var WordTapView = ({ question, tappedIdx, status, onTapToken }) => {
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 					className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
-					children: question.promptMl
+					children: renderPromptMl(question.promptMl)
 				}),
 				status !== "idle" && question.hintMl && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 					className: "text-sm text-slate-500 dark:text-slate-400",
-					children: ["സൂചന: ", question.hintMl]
+					children: ["സൂചന: ", renderBidiText(question.hintMl)]
 				})
 			]
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -36747,7 +36835,7 @@ var AudioBaytQuizView = ({ question, selectedId, status, onSelect }) => {
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				className: "alfiyyah-quiz-prompt font-bold text-slate-900 dark:text-white",
-				children: question.promptMl
+				children: renderPromptMl(question.promptMl)
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 				className: "text-xs sm:text-sm text-slate-500 dark:text-slate-400",
 				children: "യഥാർത്ഥ പാരായണം കേട്ട് അതിനോട് യോജിക്കുന്ന അൽഫിയ ബൈത്ത് തിരഞ്ഞെടുക്കുക."
@@ -36990,7 +37078,7 @@ var LightningRoundView = ({ question, soundEnabled, onCompleteRound }) => {
 					children: question.titleMl || "⚡ ദ്രുത പരീക്ഷ (Lightning Round)"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 					className: "text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto leading-relaxed",
-					children: question.subtitleMl || question.promptMl || "വേഗത്തിൽ ശരിയായ ഉത്തരം തിരഞ്ഞെടുക്കുക!"
+					children: renderPromptMl(question.subtitleMl || question.promptMl || "വേഗത്തിൽ ശരിയായ ഉത്തരം തിരഞ്ഞെടുക്കുക")
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -37128,7 +37216,7 @@ var LightningRoundView = ({ question, soundEnabled, onCompleteRound }) => {
 				className: "text-center space-y-2.5",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
 					className: "text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug",
-					children: currentSub.promptMl
+					children: renderPromptMl(currentSub.promptMl)
 				}), currentSub.arabicSnippet && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
 					onClick: () => {
@@ -37161,7 +37249,7 @@ var LightningRoundView = ({ question, soundEnabled, onCompleteRound }) => {
 							children: opt.labelAr
 						}), opt.labelMl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: opt.labelAr ? "text-[11px] font-medium text-slate-500 dark:text-slate-400" : "text-sm sm:text-base font-bold text-center",
-							children: opt.labelMl
+							children: renderBidiText(opt.labelMl)
 						})]
 					}, opt.id);
 				})
@@ -37220,7 +37308,7 @@ var AlamTaggerView = ({ question, soundEnabled, onCompleteTagger }) => {
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			(pickedTag !== null || done) && question.hintMl && h("p", { className: "text-sm text-slate-500 dark:text-slate-400 mt-1" }, "സൂചന: " + question.hintMl)
 		),
 		// Mini progress bar chips
@@ -37361,7 +37449,7 @@ var PointerRadarView = ({ question, selectedDistance, selectedTarget, status, on
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			h("p", { className: "text-sm text-slate-500 dark:text-slate-400 mt-1" }, "ദൂരവും (قَرِيب / بَعِيد) വചന-ലിംഗവും തിരഞ്ഞെടുത്ത് ചൂണ്ടുപേര് ലോക്ക് ചെയ്യുക.")
 		),
 		// Radar Spotlight Card
@@ -37500,7 +37588,7 @@ var SilahBridgeView = ({ question, selectedId, status, onSelect }) => {
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			status !== "idle" && question.hintMl && h("p", { className: "text-sm text-slate-500 dark:text-slate-400 mt-1" }, "സൂചന: " + question.hintMl)
 		),
 		// Visual Silah Bridge Stage
@@ -37609,7 +37697,7 @@ var AlTransformerView = ({ question, transformed, selectedAlType, status, soundE
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			h("p", { className: "text-sm text-slate-500 dark:text-slate-400 mt-1" }, "ആദ്യം الْـ ചേർത്ത് تَنْوِين നീക്കുക, തുടർന്ന് ആയത്തിലെ / വാക്യത്തിലെ الْـ തരം തിരഞ്ഞെടുക്കുക.")
 		),
 		// Interactive Transformation Lab Card
@@ -37751,7 +37839,7 @@ var TrueFalseBlitzView = ({ question, pickedBool, status, onAnswer }) => {
 			h(Zap, { className: "h-4 w-4 shrink-0" }),
 			h("span", null, "ശരി / തെറ്റ് മിന്നൽ പരിശോധന — വേഗത്തിൽ തീരുമാനിക്കൂ!")
 		),
-		h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+		h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 		h(
 			"div",
 			{
@@ -37855,7 +37943,7 @@ var MubtadaKhabarSplitView = ({ question, assignments, status, soundEnabled, onA
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			h("p", { className: "text-sm text-slate-500 dark:text-slate-400 mt-1" }, "ഓരോ പദത്തിനും ശരിയായ സ്ഥാനം (مُبْتَدَأ / خَبَر) തിരഞ്ഞെടുക്കുക.")
 		),
 		h(
@@ -37949,7 +38037,7 @@ var TaqdeemSwitchView = ({ question, selectedId, status, onSelect }) => {
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			status !== "idle" && question.highlightHintMl && h("p", { className: "text-sm text-slate-500 dark:text-slate-400 mt-1" }, "സൂചന: " + question.highlightHintMl)
 		),
 		h(
@@ -38002,7 +38090,7 @@ var HadhfDetectorView = ({ question, selectedId, status, onSelect }) => {
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			question.contextMl && h("p", { className: "text-sm text-slate-500 dark:text-slate-400 mt-1" }, question.contextMl)
 		),
 		h(
@@ -38064,7 +38152,7 @@ var RabitLinkerView = ({ question, selectedId, status, onSelect }) => {
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			h("p", { className: "text-sm text-slate-500 dark:text-slate-400 mt-1" }, "خَبَر جُمْلَة-യെ മുബ്തദഉമായി ബന്ധിപ്പിക്കുന്ന റാബിത്വ് (الرَّابِط) തിരഞ്ഞെടുക്കുക.")
 		),
 		h(
@@ -38134,7 +38222,7 @@ var NawasikhTransformerView = ({ question, picked, status, onPick }) => {
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			status !== "idle" && question.nasikhRuleMl && h("p", { className: "text-xs sm:text-sm text-teal-700 dark:text-teal-400 font-medium mt-1" }, question.nasikhRuleMl)
 		),
 		h(
@@ -38261,7 +38349,7 @@ var TamNaqisQuizView = ({ question, selectedId, status, onSelect }) => {
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"div",
@@ -38321,7 +38409,7 @@ var AnCouplingGameView = ({ question, selectedId, status, onSelect }) => {
 		h(
 			"div",
 			null,
-			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"div",
@@ -38401,7 +38489,7 @@ var HamzaInnaGameView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-1.5" }, "⚡ ഹംസ സ്വിച്ച് (إِنَّ / أَنَّ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -38462,7 +38550,7 @@ var LamIbtidaPlacerView = ({ question, tappedIdx, status, onTap }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5" }, "🎯 ലാമുൽ ഇബ്തിദാഅ് (لَـ) പ്ലേസർ"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl),
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl)),
 			status !== "idle" && question.hintMl && status !== "idle" && question.hintMl && h("p", { className: "text-sm font-medium text-slate-500 dark:text-slate-400 mt-1" }, "സൂചന: " + question.hintMl)
 		),
 		h(
@@ -38541,7 +38629,7 @@ var LaJinsBuilderView = ({ question, picked, status, onPick }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5" }, "🧱 ലാ അന്നാഫിയ ബിൽഡർ (لاَ النَّافِيَةُ لِلْجِنْسِ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -38660,7 +38748,7 @@ var TaleeqIlghaGameView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 mb-1.5" }, "⚖️ തഅ്‌ലീഖ് vs ഇൽഗാഅ് ജഡ്ജ്"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -38718,7 +38806,7 @@ var TripleMafoolBuilderView = ({ question, pickedOrder, status, onToggleToken })
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5" }, "🏗️ ത്രീ-مَفْعُول ബിൽഡർ (3 مَفَاعِيل)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"div",
@@ -38851,7 +38939,7 @@ var FailTaaneethRadarView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1.5" }, isTaaneeth ? "📡 തഅ്നീസ് (تْ) റഡാർ" : "📡 فَاعِل–مَفْعُول ക്രമ റഡാർ"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -38913,7 +39001,7 @@ var MajhoolVowelForgeView = ({ question, pick, status, onPickVerb, onPickNaib })
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1.5" }, "⚒️ മജ്ഹൂൽ ഫോർജ് (المَبْنِيُّ لِلْمَجْهُولِ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39045,7 +39133,7 @@ var IshtighalCaseJudgeView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-violet-600 dark:text-violet-400 mb-1.5" }, "⚖️ اشْتِغَال إِعْرَاب ജഡ്ജ് (حُكْمُ المَشْغُولِ عَنْهُ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39116,7 +39204,7 @@ var MutaaddiLazimGameView = ({ question, pick, status, onPickKind, onPickReason 
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 mb-1.5" }, "🔎 മുതഅദ്ദി vs ലാസിം ഡിറ്റക്ടർ (التَّعَدِّي وَاللُّزُومُ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39215,7 +39303,7 @@ var TanazuSchoolGameView = ({ question, selectedId, status, onSelect }) => {
 				},
 				isBasri ? "⚔️ تَنَازُع ഡ്യുവൽ • 🏛️ ബസ്വ്രി മദ്ഹബ് (الثَّانِي أَوْلَى)" : "⚔️ تَنَازُع ഡ്യുവൽ • 🕌 കൂഫി മദ്ഹബ് (الأَوَّلُ أَوْلَى)"
 			),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"div",
@@ -39324,7 +39412,7 @@ var MafoolTypeRadarView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5" }, "🎯 مَفْعُول ടൈപ്പ് റഡാർ (4 مَفْعُول-കൾ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39402,7 +39490,7 @@ var ZarfFlexGameView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1.5" }, "🔀 ളർഫ് مُتَصَرِّف സ്വിച്ച് (ബൈത്ത് 308)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39490,7 +39578,7 @@ var WawMaiyyahJudgeView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1.5" }, "⚖️ വാവ് മഇയ്യത്ത് vs عَطْف ജഡ്ജ് (ബൈത്ത് 313–315)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39577,7 +39665,7 @@ var MustathnaCaseJudgeView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5" }, "⚖️ مُسْتَثْنَى കേസ് ജഡ്ജ് (اسْتِثْنَاء إِعْرَاب)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39651,7 +39739,7 @@ var HalSahibLinkerView = ({ question, pick, status, onPickHal, onPickSahib, onPi
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 mb-1.5" }, hasRabit ? "🔗 حَال–സ്വാഹിബ്–റാബിത്വ് ലിങ്കർ (جُمْلَة حَال)" : "🔗 حَال & സ്വാഹിബുൽ حَال ലിങ്കർ"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39748,7 +39836,7 @@ var HalTaweelSwitchView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-purple-600 dark:text-purple-400 mb-1.5" }, "🧭 حَال തഅ്‌വീൽ & ക്രമം റഡാർ" + (question.categoryTagMl ? " • " + question.categoryTagMl : "")),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39831,7 +39919,7 @@ var TamyeezCaseGameView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-violet-600 dark:text-violet-400 mb-1.5" }, "⚖️ تَمْيِيز കേസ് സ്വിച്ച് (نَصْب vs إِضَافَة vs مِنْ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39933,7 +40021,7 @@ var HarfJarrRadarView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-cyan-600 dark:text-cyan-400 mb-1.5" }, "📡 حَرْفُ الْجَرِّ മീനിംഗ് റഡാർ (അർത്ഥ നിർണ്ണയം)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -39998,7 +40086,7 @@ var JarrZahirFilterView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5" }, "🛡️ ളാഹിർ-ഒൺലി جَرّ ഫിൽട്ടർ" + (question.categoryTagMl ? " • " + question.categoryTagMl : "")),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40067,7 +40155,7 @@ var IdhafahTypeGameView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5" }, "🔍 മഹ്‌ള vs ലഫ്‌ളിയ്യ ഡിറ്റക്ടർ (إِضَافَة ഇനം)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40150,7 +40238,7 @@ var IdhafahHarfRadarView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1.5" }, "📡 إِضَافَة ഹിഡൻ حَرْف റഡാർ (مِنْ vs فِي vs اللام)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40232,7 +40320,7 @@ var QablBadBuilderView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-1.5" }, "🎛️ قَبْلُ & بَعْدُ സ്റ്റേറ്റ് സ്വിച്ച് (4 അവസ്ഥകൾ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40299,7 +40387,7 @@ var YaMergerGameView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1.5" }, "🧲 യാഉൽ മുതകല്ലിം മെർജർ (الْمُضَافُ إِلَى يَاءِ الْمُتَكَلِّمِ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40371,7 +40459,7 @@ var IsmFailActionRadarView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5" }, "📡 اسْمُ الْفَاعِلِ അമൽ റഡാർ (إِعْمَالُ اسْمِ الْفَاعِلِ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40437,7 +40525,7 @@ var MubalaghahMafoolGameView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-1.5" }, "⚡ മുബാലഗ & اسْمُ الْمَفْعُولِ മാച്ചർ (الْمُبَالَغَةُ وَاسْمُ الْمَفْعُولِ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40502,7 +40590,7 @@ var MasdarPatternForgeView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400 mb-1.5" }, "⚒️ مَصْدَر പാറ്റേൺ ഫോർജ് (أَبْنِيَةُ الْمَصَادِرِ)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40574,7 +40662,7 @@ var SifahWaznRadarView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-violet-600 dark:text-violet-400 mb-1.5" }, "📡 صِفَة & اسْمُ الْفَاعِلِ–مَفْعُول വസ്‌ൻ റഡാർ"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40645,7 +40733,7 @@ var SifahCaseTrioView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-1.5" }, "⚖️ صِفَة إِعْرَاب ത്രികോണം (Sifah Case Trio)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40711,7 +40799,7 @@ var TaajjubFormulaForgeView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1.5" }, "✨ تَعَجُّب ഫോർമുല ഫോർജ് (Ta'ajjub Formula Forge)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40776,7 +40864,7 @@ var NimaBisaBuilderView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1.5" }, "🏛️ നിഅ്മ & ഹബ്ബദാ فَاعِل അനലൈസർ (Ni'ma & Habbadha Analyzer)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40842,7 +40930,7 @@ var TafdheelStateGameView = ({ question, selectedId, status, onSelect }) => {
 			"div",
 			null,
 			h("span", { className: "inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1.5" }, "⚖️ തഫ്‌ളീൽ പൊരുത്ത സ്വിച്ച് (Tafdheel Agreement Switch)"),
-			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, question.promptMl)
+			h("h2", { className: "text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug" }, renderPromptMl(question.promptMl))
 		),
 		h(
 			"button",
@@ -40971,8 +41059,8 @@ function stripLeakedArabicFromText(text, forbiddenAr) {
 		.replace(/\(\s*[-–—,:;•·]*\s*\)/g, "")
 		.replace(/,\s*,+/g, ",")
 		.replace(/:\s*,/g, ":")
-		.replace(/^\s*[-–—,:;•·]+\s*/, "")
-		.replace(/\s*[-–—,:;•·]+\s*$/, "")
+		.replace(/^\s*[=\-–—,:;•·]+\s*/, "")
+		.replace(/\s*[=\-–—,:;•·]+\s*$/, "")
 		.replace(/\s{2,}/g, " ")
 		.trim();
 }
@@ -41135,52 +41223,63 @@ function prepareLessonForMode(lesson, hifzQuizEnabled) {
 		let cleanedMeaning = "";
 		for (const cand of prioritizedExamples) {
 			if (usedExKeys.has(cand.key)) continue;
-			const clean = stripLeakedArabicFromText(cand.ml, cand.ar);
+			const clean = cleanExampleMeaningForPrompt(cand.ml, cand.topicTitle, cand.ruleMl, cand.ar);
 			if (clean.length >= 8) {
 				target = cand;
 				cleanedMeaning = clean;
 				break;
 			}
 		}
-		if (!target) {
-			for (const cand of prioritizedExamples) {
-				if (usedExKeys.has(cand.key)) continue;
-				const cleanRule = stripLeakedArabicFromText(cand.ruleMl || cand.topicTitle, cand.ar);
-				if (cleanRule.length >= 8) {
-					target = cand;
-					cleanedMeaning = cleanRule;
-					break;
-				}
-			}
-		}
 		if (!target) return null;
 		const distractors = pickDistractorExamples(target, 3);
 		if (distractors.length < 3) return null;
+		const targetCleanAr = cleanOptionArabic(target.ar);
+		const seenOptAr = new Set([normalizeArKey(targetCleanAr)]);
+		const cleanDistractors = [];
+		for (const d of distractors) {
+			const dAr = cleanOptionArabic(d.ar);
+			const k = normalizeArKey(dAr);
+			if (!dAr || seenOptAr.has(k)) continue;
+			seenOptAr.add(k);
+			cleanDistractors.push({ ...d, displayAr: dAr });
+		}
+		if (cleanDistractors.length < 3) {
+			for (const d of [...allExamples, ...neighborExamples]) {
+				if (cleanDistractors.length >= 3) break;
+				if (d.key === target.key) continue;
+				const dAr = cleanOptionArabic(d.ar);
+				const k = normalizeArKey(dAr);
+				if (!dAr || seenOptAr.has(k)) continue;
+				seenOptAr.add(k);
+				cleanDistractors.push({ ...d, displayAr: dAr });
+			}
+		}
+		if (cleanDistractors.length < 3) return null;
 		usedExKeys.add(target.key);
 		const qId = `${lesson.id}-gex-${slotIdx}`;
 		const opts = [
 			{
 				id: `${qId}-o1`,
-				arabic: target.ar,
+				arabic: targetCleanAr,
 				meaningMl: target.ml || target.topicTitle,
 				isCorrect: true,
-				reasonMl: `ശരിയാണ്! ${target.ml || ""}${target.ruleMl ? ` — ${target.ruleMl}` : ""}`.trim()
+				reasonMl: `ശരിയാണ്. ${target.ml || ""}${target.ruleMl ? ` — ${target.ruleMl}` : ""}`.trim()
 			},
-			...distractors.map((d, idx) => ({
+			...cleanDistractors.map((d, idx) => ({
 				id: `${qId}-o${idx + 2}`,
-				arabic: d.ar,
+				arabic: d.displayAr,
 				meaningMl: d.ml || d.topicTitle,
 				isCorrect: false,
-				reasonMl: d.ml ? `ഇതിന്റെ അർത്ഥം/നിയമം: ${d.ml}` : `ഇത് മറ്റൊരു نَحْو ഉദാഹരണമാണ് (${d.topicTitle}).`
+				reasonMl: d.ml ? `ഇതിന്റെ അർത്ഥം: ${d.ml}` : `ഇത് മറ്റൊരു ഉദാഹരണമാണ് (${d.topicTitle}).`
 			}))
 		];
 		return {
 			id: qId,
 			type: "example_detective",
 			ruleLabelAr: target.unitTitleAr || unit.titleAr || "تَطْبِيقُ الْقَاعِدَةِ النَّحْوِيَّةِ",
-			promptMl: `«${cleanedMeaning}» എന്ന نَحْو ആശയം / പ്രയോഗം കൃത്യമായി വ്യക്തമാക്കുന്ന عَرَبِيّ ഉദാഹരണം (مِثَال) ഏതാണ്?`,
+			promptMl: `താഴെ കൊടുത്തവയിൽ ${cleanedMeaning} എന്നതിന് ശരിയായ ഉദാഹരണം ഏതാണ്?`,
 			options: opts,
-			explanationMl: `${target.ar}: ${target.ml || target.topicTitle}.${target.ruleMl ? ` ${target.ruleMl}` : ""}`
+			explanationMl: `${targetCleanAr}: ${target.ml || target.topicTitle}.${target.ruleMl ? ` ${target.ruleMl}` : ""}`
 		};
 	};
 	const buildRuleAnalysisMcq = (slotIdx) => {
@@ -41188,7 +41287,7 @@ function prepareLessonForMode(lesson, hifzQuizEnabled) {
 		let correctAnalysis = "";
 		for (const cand of prioritizedExamples) {
 			if (usedExKeys.has(cand.key)) continue;
-			const cleanMl = stripLeakedArabicFromText(cand.ml, cand.ar);
+			const cleanMl = cleanExampleMeaningForPrompt(cand.ml, cand.topicTitle, cand.ruleMl, cand.ar);
 			if (cleanMl.length >= 8) {
 				target = cand;
 				correctAnalysis = cleanMl;
@@ -41207,13 +41306,14 @@ function prepareLessonForMode(lesson, hifzQuizEnabled) {
 			for (const cand of pool) {
 				if (distractorTexts.length >= 3) break;
 				if (cand.key === target.key) continue;
-				const cleanOpt = stripLeakedArabicFromText(cand.ml, cand.ar);
+				const cleanOpt = cleanExampleMeaningForPrompt(cand.ml, cand.topicTitle, cand.ruleMl, cand.ar);
 				if (cleanOpt.length < 8 || seenText.has(cleanOpt)) continue;
 				seenText.add(cleanOpt);
-				distractorTexts.push({ text: cleanOpt, ar: cand.ar });
+				distractorTexts.push({ text: cleanOpt, ar: cleanOptionArabic(cand.ar) });
 			}
 		}
 		if (distractorTexts.length < 3) return null;
+		const targetCleanAr = cleanOptionArabic(target.ar);
 		usedExKeys.add(target.key);
 		const qId = `${lesson.id}-grule-${slotIdx}`;
 		const opts = [
@@ -41221,23 +41321,23 @@ function prepareLessonForMode(lesson, hifzQuizEnabled) {
 				id: `${qId}-o1`,
 				textMl: correctAnalysis,
 				isCorrect: true,
-				reasonMl: `ശരിയാണ്! «${target.ar}» എന്ന പ്രയോഗത്തിന്റെ കൃത്യമായ വിശകലനമാണിത്.${target.ruleMl ? ` (${target.ruleMl})` : ""}`
+				reasonMl: `ശരിയാണ്. ${targetCleanAr} എന്ന പ്രയോഗത്തിന്റെ കൃത്യമായ അർത്ഥമാണിത്.${target.ruleMl ? ` (${target.ruleMl})` : ""}`
 			},
 			...distractorTexts.map((d, idx) => ({
 				id: `${qId}-o${idx + 2}`,
 				textMl: d.text,
 				isCorrect: false,
-				reasonMl: `ഇത് «${d.ar}» പോലുള്ള മറ്റൊരു ഉദാഹരണത്തിന്റെ വിശകലനമാണ്.`
+				reasonMl: `ഇത് ${d.ar} പോലുള്ള മറ്റൊരു ഉദാഹരണത്തിന്റെ വിശകലനമാണ്.`
 			}))
 		];
 		return {
 			id: qId,
 			type: "example_detective",
 			ruleLabelAr: target.unitTitleAr || unit.titleAr || "تَحْلِيلُ الْمِثَالِ وَالْإِعْرَابُ",
-			sentenceAr: target.ar,
-			promptMl: "മുകളിലെ عَرَبِيّ ഉദാഹരണത്തിന്റെ (مِثَال) കൃത്യമായ نَحْو വിശകലനം / അർത്ഥം തിരഞ്ഞെടുക്കുക:",
+			sentenceAr: targetCleanAr,
+			promptMl: "മുകളിലെ ഉദാഹരണത്തിന്റെ ശരിയായ വ്യാകരണ അർത്ഥം ഏതാണ്?",
 			options: opts,
-			explanationMl: `«${target.ar}» — ${target.ml || correctAnalysis}.${target.ruleMl ? ` ${target.ruleMl}` : ""}`
+			explanationMl: `${targetCleanAr} — ${target.ml || correctAnalysis}.${target.ruleMl ? ` ${target.ruleMl}` : ""}`
 		};
 	};
 	const buildUnitBucketSort = (slotIdx) => {
@@ -41268,7 +41368,7 @@ function prepareLessonForMode(lesson, hifzQuizEnabled) {
 		return {
 			id: qId,
 			type: "bucket_sort",
-			promptMl: "താഴെ കൊടുത്ത عَرَبِيّ ഉദാഹരണങ്ങളെ (أَمْثِلَة) അവ ഉൾപ്പെടുന്ന ശരിയായ نَحْو നിയമവിഭാഗത്തിലേക്ക് തരംതിരിക്കുക:",
+			promptMl: "താഴെ കൊടുത്ത ഉദാഹരണങ്ങളെ ശരിയായ വിഭാഗത്തിലേക്ക് തരംതിരിക്കുക",
 			buckets: [
 				{
 					id: "cat-a",
@@ -41284,13 +41384,13 @@ function prepareLessonForMode(lesson, hifzQuizEnabled) {
 			items: [
 				...itemsA.map((ex, idx) => ({
 					id: `${qId}-a${idx}`,
-					arabic: ex.ar,
+					arabic: cleanOptionArabic(ex.ar),
 					meaningMl: ex.ml || primaryTopic.titleMl,
 					bucketId: "cat-a"
 				})),
 				...itemsB.map((ex, idx) => ({
 					id: `${qId}-b${idx}`,
-					arabic: ex.ar,
+					arabic: cleanOptionArabic(ex.ar),
 					meaningMl: ex.ml || secondaryTopic.titleMl,
 					bucketId: "cat-b"
 				}))
@@ -42540,7 +42640,7 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 								className: "mt-0.5 flex items-center justify-between text-[11px] sm:text-xs text-slate-500 dark:text-slate-400",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "truncate",
-									children: lesson.titleMl
+									children: renderBidiText(lesson.titleMl)
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 									className: "tabular-nums shrink-0 ml-2",
 									children: [
@@ -42652,7 +42752,7 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "text-emerald-700 dark:text-emerald-400 font-semibold",
-									children: GAME_TYPE_LABEL[currentQuestion.type]
+									children: renderBidiText(GAME_TYPE_LABEL[currentQuestion.type])
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									"aria-hidden": "true",
@@ -43247,11 +43347,11 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 							className: "min-w-0 flex-1",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: `font-bold text-sm sm:text-base leading-snug ${status === "correct" ? "text-emerald-800 dark:text-emerald-200" : "text-rose-800 dark:text-rose-200"}`,
-								children: feedbackTitle
+								children: renderBidiText(feedbackTitle)
 							}), feedbackBody && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								ref: feedbackBodyRef,
 								className: `text-xs sm:text-sm mt-0.5 leading-snug sm:leading-relaxed ${!feedbackExpanded ? "line-clamp-2" : ""} ${status === "correct" ? "text-emerald-900/85 dark:text-emerald-100/85" : "text-rose-900/85 dark:text-rose-100/85"}`,
-								children: feedbackBody
+								children: renderBidiText(feedbackBody)
 							}), (hasOverflowingFeedback || feedbackExpanded) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
 								onClick: () => setFeedbackExpanded((v) => !v),
@@ -43275,7 +43375,7 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 						})
 					}) : currentQuestion?.type === "spot_fix" || currentQuestion?.type === "pair_match" || currentQuestion?.type === "word_tap" || currentQuestion?.type === "lightning_round" || currentQuestion?.type === "alam_tagger" || currentQuestion?.type === "true_false_blitz" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 py-1.5",
-						children: currentQuestion.type === "spot_fix" ? "തെറ്റുള്ള അറബി പദത്തിൽ നേരിട്ട് തൊടുക" : currentQuestion.type === "word_tap" ? "നിയമത്തിന് അനുയോജ്യമായ അറബി പദത്തിൽ നേരിട്ട് തൊടുക" : currentQuestion.type === "lightning_round" ? "15 സെക്കൻഡിനുള്ളിൽ വേഗത്തിൽ ഉത്തരം നൽകുക — തുടർച്ചയായ ശരിക്ക് 2x XP!" : currentQuestion.type === "alam_tagger" ? "ഓരോ നാമത്തിനും ശരിയായ ബാഡ്ജ് (اِسْم / كُنْيَة / لَقَب) തൊടുക" : currentQuestion.type === "true_false_blitz" ? "ശരിയോ തെറ്റോ എന്ന് നേരിട്ട് തൊട്ട് തിരഞ്ഞെടുക്കുക" : `ജോഡികൾ ചേർക്കുക (${matchedIds.length} / ${currentQuestion.pairs.length} പൂർത്തിയായി)`
+						children: currentQuestion.type === "spot_fix" ? "തെറ്റുള്ള അറബി പദത്തിൽ നേരിട്ട് തൊടുക" : currentQuestion.type === "word_tap" ? "നിയമത്തിന് അനുയോജ്യമായ അറബി പദത്തിൽ നേരിട്ട് തൊടുക" : currentQuestion.type === "lightning_round" ? "15 സെക്കൻഡിനുള്ളിൽ വേഗത്തിൽ ഉത്തരം നൽകുക — തുടർച്ചയായ ശരിക്ക് 2x XP!" : currentQuestion.type === "alam_tagger" ? renderBidiText("ഓരോ നാമത്തിനും ശരിയായ ബാഡ്ജ് (اِسْم / كُنْيَة / لَقَب) തൊടുക") : currentQuestion.type === "true_false_blitz" ? "ശരിയോ തെറ്റോ എന്ന് നേരിട്ട് തൊട്ട് തിരഞ്ഞെടുക്കുക" : `ജോഡികൾ ചേർക്കുക (${matchedIds.length} / ${currentQuestion.pairs.length} പൂർത്തിയായി)`
 					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						disabled: !canSubmitPrimary,
@@ -43444,10 +43544,10 @@ var WordBankView = ({ question, pool, selectedIndices, disabled, onSelectPoolInd
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
-				children: question.promptMl
+				children: renderPromptMl(question.promptMl)
 			}), disabled && question.hintMl && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 				className: "text-sm text-slate-500 dark:text-slate-400 mt-1",
-				children: ["സൂചന: ", question.hintMl]
+				children: ["സൂചന: ", renderBidiText(question.hintMl)]
 			})] }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-5 min-h-[120px] flex flex-col justify-between gap-4",
@@ -43517,7 +43617,7 @@ var ExampleDetectiveView = ({ question, selectedId, status, showMeanings, onTogg
 				children: question.ruleLabelAr
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				className: "alfiyyah-quiz-prompt font-bold text-slate-900 dark:text-white",
-				children: question.promptMl
+				children: renderPromptMl(question.promptMl)
 			})]
 		}), question.sentenceAr && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 			type: "button",
@@ -43581,11 +43681,11 @@ var ExampleDetectiveView = ({ question, selectedId, status, showMeanings, onTogg
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							dir: "ltr",
 							className: "text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-snug",
-							children: displayText
+							children: renderBidiText(displayText)
 						}), opt.arabic && status !== "idle" && opt.meaningMl && opt.meaningMl !== displayText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 							className: "text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 text-left leading-snug",
 							dir: "ltr",
-							children: opt.meaningMl
+							children: renderBidiText(opt.meaningMl)
 						})]
 					}), !isPureArabic && ttsArabicText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpeakButton, {
 						text: ttsArabicText,
@@ -43604,10 +43704,10 @@ var SpotFixView = ({ question, tappedIdx, status, onTapToken }) => {
 		className: "space-y-5",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 			className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
-			children: question.promptMl
+			children: renderPromptMl(question.promptMl)
 		}), status !== "idle" && question.hintMl && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
 			className: "text-sm text-slate-500 dark:text-slate-400 mt-1",
-			children: ["സൂചന: ", question.hintMl]
+			children: ["സൂചന: ", renderBidiText(question.hintMl)]
 		})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 text-center space-y-5",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -43648,7 +43748,7 @@ var PairMatchView = ({ question, arabicItems, mlItems, selectedArabicId, selecte
 		className: "space-y-5",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 			className: "text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug",
-			children: question.promptMl
+			children: renderPromptMl(question.promptMl)
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "grid grid-cols-1 sm:grid-cols-2 gap-4",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -43691,7 +43791,7 @@ var PairMatchView = ({ question, arabicItems, mlItems, selectedArabicId, selecte
 						disabled: isMatched,
 						onClick: () => onSelectMl(item.id),
 						className: `w-full min-h-[60px] px-4 py-3 rounded-2xl border-2 border-b-4 text-sm font-semibold transition-all text-left cursor-pointer leading-snug ${cls}`,
-						children: item.matchMl || item.meaningMl || ""
+						children: renderBidiText(item.matchMl || item.meaningMl || "")
 					}, item.id);
 				})]
 			})]
@@ -43706,7 +43806,7 @@ var FillBlankView = ({ question, selectedId, status, onSelect }) => {
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
 				className: "alfiyyah-quiz-prompt font-bold text-slate-900 dark:text-white",
-				children: question.promptMl
+				children: renderPromptMl(question.promptMl)
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "alfiyyah-quiz-sentence border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center space-y-2 sm:space-y-3",

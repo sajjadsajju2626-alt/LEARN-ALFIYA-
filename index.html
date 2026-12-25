@@ -4765,6 +4765,58 @@
     padding-bottom: 6px;
   }
 }
+.alfiyyah-quiz-main.is-feedback-open {
+  padding-bottom: calc(35vh + 0.75rem + env(safe-area-inset-bottom, 0px)) !important;
+}
+.alfiyyah-feedback-footer {
+  max-height: 30vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -8px 24px -6px rgba(15, 23, 42, 0.14);
+}
+.alfiyyah-feedback-footer-inner {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 48rem;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0.5rem 0.75rem max(0.5rem, env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  .alfiyyah-feedback-footer-inner {
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+.alfiyyah-feedback-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 0.5rem;
+  padding-right: 0.125rem;
+}
+.alfiyyah-feedback-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.alfiyyah-feedback-actions {
+  flex-shrink: 0;
+}
 </style>
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-emerald-200 dark:selection:bg-emerald-900">
@@ -41342,6 +41394,9 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 	const [status, setStatus] = (0, import_react.useState)("idle");
 	const [feedbackTitle, setFeedbackTitle] = (0, import_react.useState)("");
 	const [feedbackBody, setFeedbackBody] = (0, import_react.useState)("");
+	const [feedbackExpanded, setFeedbackExpanded] = (0, import_react.useState)(false);
+	const [hasOverflowingFeedback, setHasOverflowingFeedback] = (0, import_react.useState)(false);
+	const feedbackBodyRef = (0, import_react.useRef)(null);
 	const [shakeTrigger, setShakeTrigger] = (0, import_react.useState)(false);
 	const [selectedBankIndices, setSelectedBankIndices] = (0, import_react.useState)([]);
 	const [selectedOptionId, setSelectedOptionId] = (0, import_react.useState)(null);
@@ -41442,6 +41497,8 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 		setStatus("idle");
 		setFeedbackTitle("");
 		setFeedbackBody("");
+		setFeedbackExpanded(false);
+		setHasOverflowingFeedback(false);
 		setShakeTrigger(false);
 		setSelectedBankIndices([]);
 		setSelectedOptionId(null);
@@ -41594,11 +41651,27 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 			isRetry: true
 		}]);
 	};
+	(0, import_react.useEffect)(() => {
+		if (status === "idle" || feedbackExpanded) return;
+		const el = feedbackBodyRef.current;
+		if (!el) {
+			setHasOverflowingFeedback(false);
+			return;
+		}
+		const measure = () => {
+			setHasOverflowingFeedback(el.scrollHeight > el.clientHeight + 2);
+		};
+		measure();
+		const raf = requestAnimationFrame(measure);
+		return () => cancelAnimationFrame(raf);
+	}, [status, feedbackTitle, feedbackBody, feedbackExpanded]);
 	const handleCorrectOutcome = (title, body, isGraded = true) => {
 		playCorrectSound(soundEnabled);
 		setStatus("correct");
 		setFeedbackTitle(title);
 		setFeedbackBody(body);
+		setFeedbackExpanded(false);
+		setHasOverflowingFeedback(false);
 		if (isGraded) {
 			setTotalGradedAttempts((c) => c + 1);
 			if (!currentItem.isRetry) setCorrectFirstTryCount((c) => c + 1);
@@ -41610,6 +41683,8 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 		setStatus("wrong");
 		setFeedbackTitle(title);
 		setFeedbackBody(body);
+		setFeedbackExpanded(false);
+		setHasOverflowingFeedback(false);
 		setTotalGradedAttempts((c) => c + 1);
 		onLoseHeart();
 		pushToReviewQueue(currentQuestion, promptPreview);
@@ -42528,7 +42603,7 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
-				className: "alfiyyah-quiz-main",
+				className: `alfiyyah-quiz-main ${status !== "idle" ? "is-feedback-open" : ""}`,
 				children: [
 					lessonBaytRange && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "alfiyyah-recite-bar",
@@ -43163,19 +43238,26 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("footer", {
-				className: `fixed bottom-0 left-0 right-0 z-30 border-t transition-colors ${status === "correct" ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/95 dark:border-emerald-800" : status === "wrong" ? "bg-rose-50 border-rose-200 dark:bg-rose-950/95 dark:border-rose-800" : "bg-white/95 border-slate-200 dark:bg-slate-900/95 dark:border-slate-800 backdrop-blur-md"}`,
+				className: `fixed bottom-0 left-0 right-0 z-30 border-t transition-colors ${status !== "idle" ? "alfiyyah-feedback-footer" : ""} ${status === "correct" ? "bg-emerald-50 border-emerald-200 dark:bg-emerald-950/95 dark:border-emerald-800" : status === "wrong" ? "bg-rose-50 border-rose-200 dark:bg-rose-950/95 dark:border-rose-800" : "bg-white/95 border-slate-200 dark:bg-slate-900/95 dark:border-slate-800 backdrop-blur-md"}`,
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "alfiyyah-quiz-footer-inner pb-safe",
+					className: status !== "idle" ? "alfiyyah-feedback-footer-inner" : "alfiyyah-quiz-footer-inner pb-safe",
 					children: [status !== "idle" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "mb-2 flex items-start gap-2.5",
+						className: "alfiyyah-feedback-scroll flex items-start gap-2.5",
 						children: [status === "correct" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-5 w-5 sm:h-6 sm:w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleX, { className: "h-5 w-5 sm:h-6 sm:w-6 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "min-w-0 flex-1",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: `font-bold text-sm sm:text-base ${status === "correct" ? "text-emerald-800 dark:text-emerald-200" : "text-rose-800 dark:text-rose-200"}`,
+								className: `font-bold text-sm sm:text-base leading-snug ${status === "correct" ? "text-emerald-800 dark:text-emerald-200" : "text-rose-800 dark:text-rose-200"}`,
 								children: feedbackTitle
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: `text-xs sm:text-sm mt-0.5 leading-snug sm:leading-relaxed ${status === "correct" ? "text-emerald-900/85 dark:text-emerald-100/85" : "text-rose-900/85 dark:text-rose-100/85"}`,
+							}), feedbackBody && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								ref: feedbackBodyRef,
+								className: `text-xs sm:text-sm mt-0.5 leading-snug sm:leading-relaxed ${!feedbackExpanded ? "line-clamp-2" : ""} ${status === "correct" ? "text-emerald-900/85 dark:text-emerald-100/85" : "text-rose-900/85 dark:text-rose-100/85"}`,
 								children: feedbackBody
+							}), (hasOverflowingFeedback || feedbackExpanded) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setFeedbackExpanded((v) => !v),
+								"aria-expanded": feedbackExpanded,
+								className: `alfiyyah-feedback-toggle ${status === "correct" ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}`,
+								children: feedbackExpanded ? "ചുരുക്കുക ▲" : "കൂടുതൽ വായിക്കുക / വിശദീകരണം ▾"
 							})]
 						})]
 					}), currentQuestion?.type === "micro_learn" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
@@ -43183,11 +43265,14 @@ var LessonPlayer = ({ lesson, hearts, soundEnabled, onToggleSound, onLoseHeart, 
 						onClick: handlePrimaryAction,
 						className: "alfiyyah-quiz-check-btn bg-emerald-600 hover:bg-emerald-700 text-white border-b-4 border-emerald-800 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "മനസ്സിലായി, പരിശീലനം തുടങ്ങാം" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-5 w-5" })]
-					}) : status !== "idle" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: handleAdvance,
-						className: `alfiyyah-quiz-check-btn text-white border-b-4 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 ${status === "correct" ? "bg-emerald-600 hover:bg-emerald-700 border-emerald-800" : "bg-rose-600 hover:bg-rose-700 border-rose-800"}`,
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: currentIndex + 1 >= queue.length ? "ഫലം കാണുക" : "അടുത്ത ചോദ്യം" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-5 w-5" })]
+					}) : status !== "idle" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "alfiyyah-feedback-actions",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: handleAdvance,
+							className: `alfiyyah-quiz-check-btn text-white border-b-4 active:border-b-0 active:translate-y-0.5 transition-all cursor-pointer flex items-center justify-center gap-2 ${status === "correct" ? "bg-emerald-600 hover:bg-emerald-700 border-emerald-800" : "bg-rose-600 hover:bg-rose-700 border-rose-800"}`,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: currentIndex + 1 >= queue.length ? "ഫലം കാണുക" : "അടുത്ത ചോദ്യം" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "h-5 w-5" })]
+						})
 					}) : currentQuestion?.type === "spot_fix" || currentQuestion?.type === "pair_match" || currentQuestion?.type === "word_tap" || currentQuestion?.type === "lightning_round" || currentQuestion?.type === "alam_tagger" || currentQuestion?.type === "true_false_blitz" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 py-1.5",
 						children: currentQuestion.type === "spot_fix" ? "തെറ്റുള്ള അറബി പദത്തിൽ നേരിട്ട് തൊടുക" : currentQuestion.type === "word_tap" ? "നിയമത്തിന് അനുയോജ്യമായ അറബി പദത്തിൽ നേരിട്ട് തൊടുക" : currentQuestion.type === "lightning_round" ? "15 സെക്കൻഡിനുള്ളിൽ വേഗത്തിൽ ഉത്തരം നൽകുക — തുടർച്ചയായ ശരിക്ക് 2x XP!" : currentQuestion.type === "alam_tagger" ? "ഓരോ നാമത്തിനും ശരിയായ ബാഡ്ജ് (اِسْم / كُنْيَة / لَقَب) തൊടുക" : currentQuestion.type === "true_false_blitz" ? "ശരിയോ തെറ്റോ എന്ന് നേരിട്ട് തൊട്ട് തിരഞ്ഞെടുക്കുക" : `ജോഡികൾ ചേർക്കുക (${matchedIds.length} / ${currentQuestion.pairs.length} പൂർത്തിയായി)`
